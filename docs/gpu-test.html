@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRS Mods GPU check</title>
+<style>
+body{margin:0;background:#0c0c0d;color:#f2f2f0;font:15px/1.5 system-ui,sans-serif;padding:18px;max-width:720px}
+h1{font-size:20px;margin:0 0 4px}p{color:#8a8a90;margin:4px 0 14px}
+pre{background:#151517;border:1px solid #28282c;padding:12px;white-space:pre-wrap;word-break:break-word;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+.ok{color:#6fdc8c}.bad{color:#ff6b5e}.warn{color:#facc15}
+button{background:#facc15;color:#0c0c0d;border:0;padding:12px 18px;font:700 14px system-ui;margin:8px 8px 8px 0}
+canvas{width:100%;max-width:320px;height:180px;background:#000;display:block;border:1px solid #28282c}
+</style></head><body>
+<h1>FRS Mods GPU check</h1>
+<p>Opens a 3D test and lists what this phone or browser supports. It sends nothing anywhere. Tap Copy and paste the result to the person helping you.</p>
+<canvas id="c" width="320" height="180"></canvas>
+<button id="copy">Copy report</button>
+<pre id="out">Running...</pre>
+<script>
+(function () {
+  var L = [], out = document.getElementById('out');
+  function add(s, c) { L.push({ s: s, c: c || '' }); }
+  function show() { out.innerHTML = L.map(function (l) { return l.c ? '<span class="' + l.c + '">' + l.s.replace(/</g, '&lt;') + '</span>' : l.s.replace(/</g, '&lt;'); }).join('\n'); }
+  function text() { return L.map(function (l) { return l.s; }).join('\n'); }
+  add('time: ' + new Date().toISOString()); add('userAgent: ' + navigator.userAgent);
+  add('screen: ' + screen.width + 'x' + screen.height + ' @' + devicePixelRatio + 'x, cores: ' + navigator.hardwareConcurrency + ', memory GB: ' + (navigator.deviceMemory || '?'));
+  var c = document.getElementById('c'), gl = null, ver = 0;
+  // the same context settings the game asks for
+  var attrs = { antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false };
+  try { gl = c.getContext('webgl2', attrs); ver = gl ? 2 : 0; } catch (e) { add('webgl2 threw: ' + e, 'bad'); }
+  if (!gl) { try { var c2 = document.createElement('canvas'); gl = c2.getContext('webgl', attrs) || c2.getContext('experimental-webgl'); ver = gl ? 1 : 0; } catch (e) { add('webgl threw: ' + e, 'bad'); } }
+  if (!gl) { add('WebGL: NOT AVAILABLE (this is why 3D cannot draw)', 'bad'); }
+  else {
+    add('WebGL: version ' + ver + (ver === 2 ? '' : ' only (the game needs WebGL 2)'), ver === 2 ? 'ok' : 'bad');
+    var d = gl.getExtension('WEBGL_debug_renderer_info');
+    add('GPU vendor: ' + (d ? gl.getParameter(d.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR)));
+    var r = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    add('GPU renderer: ' + r + (/swiftshader|software|llvmpipe/i.test(r) ? '   <- SOFTWARE rendering (very slow)' : ''), /swiftshader|software|llvmpipe/i.test(r) ? 'warn' : '');
+    add('max texture size: ' + gl.getParameter(gl.MAX_TEXTURE_SIZE) + ', max varyings: ' + gl.getParameter(gl.MAX_VARYING_VECTORS) + ', max samples: ' + (ver === 2 ? gl.getParameter(gl.MAX_SAMPLES) : '-'));
+    var need = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'OES_texture_half_float_linear', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc', 'EXT_texture_filter_anisotropic', 'WEBGL_multisampled_render_to_texture', 'OVR_multiview2', 'KHR_parallel_shader_compile'];
+    var have = gl.getSupportedExtensions() || [];
+    add('extensions (' + have.length + '):');
+    need.forEach(function (n) { var ok = have.indexOf(n) >= 0; add('  ' + (ok ? 'yes ' : 'NO  ') + n, ok ? 'ok' : 'warn'); });
+    // draw a spinning triangle and read a pixel back
+    try {
+      var vs = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs, ver === 2 ? '#version 300 es\nin vec2 p;uniform float t;void main(){float s=sin(t),k=cos(t);gl_Position=vec4(p.x*k-p.y*s,p.x*s+p.y*k,0,1);}' : 'attribute vec2 p;uniform float t;void main(){float s=sin(t),k=cos(t);gl_Position=vec4(p.x*k-p.y*s,p.x*s+p.y*k,0,1);}'); gl.compileShader(vs);
+      var fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, ver === 2 ? '#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0.98,0.8,0.08,1);}' : 'precision mediump float;void main(){gl_FragColor=vec4(0.98,0.8,0.08,1);}'); gl.compileShader(fs);
+      var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) add('shader link failed: ' + gl.getProgramInfoLog(pr) + gl.getShaderInfoLog(vs) + gl.getShaderInfoLog(fs), 'bad');
+      else {
+        gl.useProgram(pr); var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.6, -.5, .6, -.5, 0, .6]), gl.STATIC_DRAW);
+        var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); var tl = gl.getUniformLocation(pr, 't');
+        gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(tl, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        var px = new Uint8Array(4); gl.readPixels(160, 80, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        var drew = px[0] > 200 && px[1] > 150; add('test triangle: ' + (drew ? 'drew correctly' : 'DID NOT DRAW (centre pixel ' + px.join(',') + ')'), drew ? 'ok' : 'bad');
+        var t0 = 0; (function f() { t0 += .03; gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(tl, t0); gl.drawArrays(gl.TRIANGLES, 0, 3); requestAnimationFrame(f); })();
+      }
+      var err = gl.getError(); if (err) add('GL error after test: 0x' + err.toString(16), 'bad');
+    } catch (e) { add('test draw threw: ' + e, 'bad'); }
+    c.addEventListener('webglcontextlost', function () { add('CONTEXT LOST', 'bad'); show(); });
+  }
+  // what the physics engine needs
+  try { add('WebAssembly: ' + (typeof WebAssembly === 'object' ? 'yes' : 'NO'), typeof WebAssembly === 'object' ? 'ok' : 'bad'); } catch (e) { }
+  try { var simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); add('WebAssembly SIMD: ' + (simd ? 'yes' : 'no (the game falls back to a slower engine)'), simd ? 'ok' : 'warn'); } catch (e) { add('WebAssembly SIMD check threw: ' + e, 'warn'); }
+  add('SharedArrayBuffer: ' + (typeof SharedArrayBuffer === 'function' ? 'yes' : 'no') + ', OffscreenCanvas: ' + (typeof OffscreenCanvas === 'function' ? 'yes' : 'no') + ', Web Workers: ' + (typeof Worker === 'function' ? 'yes' : 'NO'));
+  add('WebGPU: ' + (navigator.gpu ? 'present' : 'not available'));
+  if (navigator.gpu) navigator.gpu.requestAdapter().then(function (a) { add('WebGPU adapter: ' + (a ? ((a.info && (a.info.vendor + ' ' + a.info.architecture + ' ' + a.info.description)) || 'yes') : 'none')); show(); }).catch(function (e) { add('WebGPU adapter error: ' + e); show(); });
+  add('In Chrome, also open chrome://gpu and look at "Graphics Feature Status": copy the lines for WebGL, WebGL2 and Canvas.');
+  show();
+  document.getElementById('copy').onclick = function () { var b = this; var t = text(); try { navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copied'; }); } catch (e) { var r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Select + copy manually'; } };
+})();
+</script></body></html>

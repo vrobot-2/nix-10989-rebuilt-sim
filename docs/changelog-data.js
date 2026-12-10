@@ -1,8 +1,14 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '1.0.0',
+    version: '1.0.1',
     entries: [
+      { v: '1.0.1', t: 'Desktop updates itself through game updates', items: [
+        'Fixed: the desktop app never used the published patch rules, so a game update could switch graphics off until the next release. It now picks them up by itself',
+        'Rich Presence and the Spectate button are on by default while Discord is running; turn either off in the gear panel and it stays off',
+        'Refreshed for the latest game build (ccbb4c16)',
+        'New screenshots of the bots panel and a match with bots on the site and README'
+      ] },
       { v: '1.0.0', t: 'FRS Mods 1.0: one release for every platform', items: [
         'One release now carries everything: the browser extension, the Windows, Linux and macOS desktop app, and the Android app',
         'Fixed: bots in singleplayer work again after the latest game update (up to 3 per alliance, you included)',

@@ -53,6 +53,14 @@ Each robot is drawn from the team's published CAD, with moving swerve modules, i
 
 A **BOTS** button on the setup screen adds up to two AI teammates and three opponents, picked from any team in the roster. They drive themselves, cycle game pieces, shoot and pass. Bots stay off until you add them, the result guard turns on while they play, and the button is hidden in multiplayer.
 
+<p align="center"><img src="docs/img/bots-panel.png" width="100%" alt="The BOTS panel: two teammates and three opponents, each with its own difficulty"></p>
+
+Every bot can be dragged to its own starting spot on the field map, and the map knows the robots' real sizes, the field walls and the bump, so a spot that would overlap something is not allowed.
+
+<p align="center"><img src="docs/img/bots-setup.png" width="100%" alt="The starting-spot map with two teammates and three opponents placed"></p>
+
+<p align="center"><img src="docs/img/bots-match.webp" width="100%" alt="A match with bots driving, scoring and shooting"></p>
+
 The driver is the [FRSim learning bot by **tdizzy56**](https://github.com/tdizzy56/FRSIM-ai-by-claude), used with permission. Its decision code is unchanged; the mod gives each bot its own view of the match, a virtual keyboard and private memory so several can run at once.
 
 ### Optional graphics overhaul

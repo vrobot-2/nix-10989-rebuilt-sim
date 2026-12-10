@@ -19,6 +19,9 @@
     var p = get('nixPatches'); if (p && p.format === 1) put('data-nix-patches', JSON.stringify(p));
   }
   apply();
+  // This script can run before <html> exists, and the guard picks its patch rules once, when the game's first chunk loads: set the attributes the
+  // moment the element appears (a 1 s timer alone is too late, so published rules were never used and the bundled ones always won).
+  if (!document.documentElement) { try { var mo = new MutationObserver(function () { if (document.documentElement) { mo.disconnect(); apply(); } }); mo.observe(document, { childList: true }); } catch (e) { } }
   setInterval(apply, 1000);   // the site re-renders its root element and can drop foreign attributes
   // saves from the in-game Display settings panel (graphics sliders)
   window.addEventListener('nix-gfx-save', function (e) { try { set('nixGfx', JSON.parse(e.detail)); } catch (x) { } });

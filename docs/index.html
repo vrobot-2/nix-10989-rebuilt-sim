@@ -133,6 +133,16 @@ h1 em{position:relative}
 .rel:first-child{border-color:rgba(250,204,21,.5)!important}
 @media(max-width:640px){.stripes{opacity:.3;right:-120px}}
 .more{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);border:1px solid var(--line)}
+/* consistency pass: every download card ends in the same button + two-line note, extra-platform links match the site's links, hero buttons stay tidy on phones */
+.dlc .meta{min-height:2.9em;line-height:1.45}
+.dlc .meta a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--faint);padding-bottom:1px}.dlc .meta a:hover{color:var(--y);border-color:var(--y)}
+.dlc .meta+.meta{min-height:0;margin-top:-4px}
+.card h3,.dlc h3,.rel h3{line-height:1.2}
+.grid .card div{min-height:104px}
+@media(max-width:560px){
+ .row{display:grid;grid-template-columns:1fr 1fr;gap:0}.row .btn{text-align:center;padding:14px 10px}.row .btn.y{grid-column:1/-1}.row .btn+.btn{border-left:1px solid var(--ink)}.row .btn.y+.btn{border-top:0}
+ .grid .card div{min-height:0}
+}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
@@ -146,7 +156,9 @@ h1 em{position:relative}
 <div class="frame"><img class="shot hero" src="img/home.png" alt="The sim with mods loaded"></div>
 <div class="eyebrow rv">What it adds</div>
 <div class="grid rv">
-<div class="card"><img src="img/bots-setup.png" alt=""><div><h3>AI bots</h3><p>Add AI teammates and opponents in singleplayer; place and aim them on the starting-spot map.</p></div></div>
+<div class="card"><img src="img/bots-setup.png" alt=""><div><h3>Starting spots</h3><p>Drag each bot onto the field map and turn it to face where you want. The map only allows spots the game itself would allow.</p></div></div>
+<div class="card"><img src="img/bots-panel.png" alt="The BOTS panel with two teammates and three opponents" loading="lazy"><div><h3>Up to 3 per alliance</h3><p>Add AI teammates and opponents in singleplayer: any team from the roster, with a difficulty for each bot.</p></div></div>
+<div class="card"><img src="img/bots-match.webp" alt="A match with bots driving, scoring and shooting" loading="lazy"><div><h3>Bots that play</h3><p>They cycle game pieces, shoot and pass on their own. Results are never submitted while bots are on.</p></div></div>
 <div class="card"><img src="img/scouting.png" alt=""><div><h3>Scouting</h3><p>First Pick data inside the multiplayer menu, found from your FRSim username.</p></div></div>
 <div class="card"><img src="img/graphics-settings.png" alt=""><div><h3>Graphics</h3><p>Golden hour or daylight, with sliders in Settings → Display.</p></div></div>
 <div class="card"><img src="img/multiplayer.png" alt=""><div><h3>Native feel</h3><p>Buttons and panels use the game's own styling, with a status pill that flags failed patches.</p></div></div>
@@ -179,14 +191,14 @@ function apply(d){
  if(d.and){var b=document.getElementById('a-and');b.href=d.and.u;document.getElementById('m-and').textContent='v'+d.and.v+' · '+mb(d.and.s)+' · arm64 phones and tablets'}
  if(d.ext){var c=document.getElementById('a-ext');c.href=d.ext.u;document.getElementById('m-ext').textContent='v'+d.ext.v+' · '+mb(d.ext.s)+' · Edge, Chrome, Brave'}
 }
-var K='frsRel',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+var K='frsRel2',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
 if(cache&&Date.now()-cache.t<36e5){apply(cache.d)}else{
  fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=30').then(function(r){return r.json()}).then(function(rs){
   var d={};rs.forEach(function(r){var t=r.tag_name||'',m=/^(?:desktop-)?v(\d+\.\d+\.\d+)$/.exec(t),gt=function(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<3;i++){if(+a[i]!==+b[i])return +a[i]>+b[i]}return false};(r.assets||[]).forEach(function(a){var n=a.name,o={u:a.browser_download_url,s:a.size};
    if(m&&/^frs-mods-desktop-windows-.*\.zip$/.test(n)&&(!d.win||gt(m[1],d.win.v))){o.v=m[1];d.win=o}
    if(m&&/^frs-mods-android-v.*\.apk$/.test(n)&&(!d.and||gt(m[1],d.and.v))){o.v=m[1];d.and=o}
    if(m&&/^frs-mods-desktop-linux-.*\.tar\.gz$/.test(n)&&(!d.lin||gt(m[1],d.lin.v))){o.v=m[1];d.lin=o}
-   if(m&&/^frs-mods-desktop-macos-.*\.tar\.gz$/.test(n)){(d.mac=d.mac||[]).push({u:o.u,s:o.s,v:m[1],k:/arm64/.test(n)?'Apple silicon':'Intel'})}
+   if(m&&/^frs-mods-desktop-macos-.*\.tar\.gz$/.test(n)){var mk=/arm64/.test(n)?'Apple silicon':'Intel';d.mac=d.mac||[];var pm=d.mac.filter(function(q){return q.k===mk})[0];if(!pm)d.mac.push({u:o.u,s:o.s,v:m[1],k:mk});else if(gt(m[1],pm.v)){pm.u=o.u;pm.s=o.s;pm.v=m[1]}}
    if(n==='nix-extension.zip'){var tv=t.replace(/^(desktop-)?v/,'').split(/\s/)[0];if(!d.ext||gt(tv,d.ext.v)){o.v=tv;d.ext=o}}})});
   apply(d);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}}).catch(function(){if(cache)apply(cache.d)})}
 })();
