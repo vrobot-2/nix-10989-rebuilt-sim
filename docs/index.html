@@ -192,6 +192,17 @@ h1 em{position:relative}
 .dlc.big h3{font-size:21.5px}.dlc.big p{font-size:14.8px}.dlc.big .meta{font-size:11.6px}.dlc.big .opt-l{font-size:10.5px}
 .card:hover h3{font-size:18.2px}.card:hover p{font-size:14.8px}
 @media(prefers-reduced-motion:reduce){.dlc h3,.dlc p,.dlc .meta,.card h3,.card p{transition:none}}
+/* copy button primary, nix card, snap-free zoom */
+.cmd button{background:var(--y);color:#0c0c0d;border-left:0;transition:background .15s}.cmd button:hover{background:#fde047;color:#0c0c0d}
+.cmd code{white-space:nowrap}
+.tgz{display:flex;flex-wrap:wrap;gap:8px}.tgz .btn{flex:1 1 auto;text-align:center;padding:10px 12px;font-size:12px}
+.dlc{z-index:1;transition:scale .9s cubic-bezier(.16,1,.3,1),background .2s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .5s,filter .5s,border-color .2s,box-shadow .5s,z-index 0s .9s}
+.dlc.big{z-index:3;transition:scale .9s cubic-bezier(.16,1,.3,1),background .2s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .5s,filter .5s,border-color .2s,box-shadow .5s,z-index 0s}
+.dlc.big h3{font-size:20px}.dlc.big p{font-size:14px}.dlc.big .meta{font-size:11px}.dlc.big .opt-l{font-size:10px}.card:hover h3{font-size:17px}.card:hover p{font-size:14px}
+.dlc h3,.dlc p,.dlc .meta,.dlc .opt-l,.card h3,.card p{transition:transform .9s cubic-bezier(.16,1,.3,1);transform-origin:0 50%}
+.dlc.big h3,.dlc.big p,.dlc.big .meta,.dlc.big .opt-l,.card:hover h3,.card:hover p{transform:scale(1.04)}
+.dls .dlc .cmd,.dls .dlc .btn{will-change:auto}
+@media(prefers-reduced-motion:reduce){.dlc.big h3,.dlc.big p,.dlc.big .meta,.card:hover h3,.card:hover p{transform:none}}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
@@ -211,12 +222,16 @@ h1 em{position:relative}
 <div class="card"><img src="img/graphics-settings.png" alt="" loading="lazy"><div><h3>Graphics</h3><p>Golden hour or daylight, with sliders in Settings &rarr; Display.</p></div></div>
 </div>
 <div class="eyebrow rv" id="get">Get FRS Mods</div>
-<div class="scan rv" id="scan" aria-live="polite"><span class="sq2"></span><span class="sc-t" id="sc-t">Scanning your device&hellip;</span><span class="sc-chips" role="group" aria-label="Choose a platform"><button type="button" data-os="win">Windows</button><button type="button" data-os="and">Android</button><button type="button" data-os="ext">Browser</button></span></div>
+<div class="scan rv" id="scan" aria-live="polite"><span class="sq2"></span><span class="sc-t" id="sc-t">Scanning your device&hellip;</span><span class="sc-chips" role="group" aria-label="Choose a platform"><button type="button" data-os="win">Windows</button><button type="button" data-os="nix">Mac / Linux</button><button type="button" data-os="and">Android</button><button type="button" data-os="ext">Browser</button></span></div>
 <div class="dls rv">
 <div class="dlc" id="c-win"><span class="badge">Recommended for you</span><h3>Windows app</h3><p>The sim in its own window with the mods built in, optional Discord status, and offline play after one online run. One command installs it.</p>
 <div class="opt"><span class="opt-l">Option A &middot; One command</span><div class="cmd"><code id="cmd">&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.ps1)))</code><button id="copy" type="button">Copy</button></div><span class="meta" id="m-cmd">Installs and keeps the app updated. Paste it in Windows PowerShell.</span></div>
 <div class="or"><span>or</span></div>
 <div class="opt nb"><span class="opt-l">Option B &middot; Zip file</span><a class="btn y" id="a-win" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the zip</a><span class="meta" id="m-win">Unzip anywhere and run frs-mods.exe</span></div></div>
+<div class="dlc" id="c-nix"><span class="badge">Recommended for you</span><h3>macOS &amp; Linux</h3><p>The same desktop app for Mac and Linux. The installer picks the right build for your computer and needs no admin rights. Built by CI and not yet tested on real hardware.</p>
+<div class="opt"><span class="opt-l">Option A &middot; One command</span><div class="cmd"><code id="cmd2">curl -fsSL https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.sh | sh</code><button id="copy2" type="button">Copy</button></div><span class="meta">Paste it in Terminal. Run it again any time to update.</span></div>
+<div class="or"><span>or</span></div>
+<div class="opt nb"><span class="opt-l">Option B &middot; Download the file</span><div class="tgz"><a class="btn y" id="t-lin" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">Linux</a><a class="btn y" id="t-maca" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">macOS Apple silicon</a><a class="btn y" id="t-maci" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/latest">macOS Intel</a></div><span class="meta" id="m-nix">.tar.gz, unpack it and run frs-mods</span></div></div>
 <div class="dlc" id="c-and"><span class="badge">Recommended for you</span><h3>Android</h3><p>The same mods in an Android app, signed with the project key, with offline play after one online run. Allow installs from your browser when asked.</p>
 <a class="btn y" id="a-and" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the APK</a><span class="meta" id="m-and">arm64 phones and tablets</span></div>
 <div class="dlc" id="c-ext"><span class="badge">Recommended for you</span><h3>Browser extension</h3><p>Edge or Chrome on any computer. Load it unpacked in three steps; it updates its patch rules by itself.</p>
@@ -236,7 +251,9 @@ var cp=document.getElementById('copy');if(cp)cp.addEventListener('click',functio
 function mb(n){return (n/1048576).toFixed(1)+' MB'}
 function apply(d){
  if(d.win){var a=document.getElementById('a-win');a.href=d.win.u;document.getElementById('m-win').textContent='v'+d.win.v+' · '+mb(d.win.s)+' · unzip anywhere and run frs-mods.exe'}
- if(d.lin||d.mac){var w=document.getElementById('m-win'),u=document.createElement('span'),h=[];u.className='meta';u.style.display='block';u.style.marginTop='6px';if(d.lin)h.push('<a href="'+d.lin.u+'">Linux</a>');(d.mac||[]).forEach(function(x){h.push('<a href="'+x.u+'">macOS '+x.k+'</a>')});u.innerHTML='Also: '+h.join(' · ');w.parentNode.appendChild(u)}
+ if(d.lin){document.getElementById('t-lin').href=d.lin.u}
+ if(d.mac){d.mac.forEach(function(x){var e=document.getElementById(x.k==='Intel'?'t-maci':'t-maca');if(e)e.href=x.u})}
+ if(d.lin||d.mac){var v=(d.lin||d.mac[0]).v,sz=d.lin?d.lin.s:d.mac[0].s;document.getElementById('m-nix').textContent='v'+v+' · about '+mb(sz)+' each · unpack it and run frs-mods'}
  if(d.and){var b=document.getElementById('a-and');b.href=d.and.u;document.getElementById('m-and').textContent='v'+d.and.v+' · '+mb(d.and.s)+' · arm64 phones and tablets'}
  if(d.ext){var c=document.getElementById('a-ext');c.href=d.ext.u;document.getElementById('m-ext').textContent='v'+d.ext.v+' · '+mb(d.ext.s)+' · Edge, Chrome, Brave'}
 }
@@ -297,11 +314,11 @@ function run(el){if(rm||el._busy||!el._vis)return;var fin=el.textContent;if(!/\d
 var host=el.closest('.stat')||el;function chk(){if(host.classList.contains('in')||!host.classList.contains('rv')){el._vis=true;run(el)}}new MutationObserver(chk).observe(host,{attributes:true,attributeFilter:['class']});chk()})})();
 </script>
 <script>
-(function(){var ua=navigator.userAgent,os=/Android/i.test(ua)?'and':/Windows/i.test(ua)?'win':'ext',
+(function(){var ua=navigator.userAgent,os=/Android/i.test(ua)?'and':/Windows/i.test(ua)?'win':/Macintosh|Mac OS X|Linux|X11|CrOS/i.test(ua)?'nix':'ext',
 nm=/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'macOS':/Linux|X11|CrOS/i.test(ua)?'Linux':'your device',
 br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox/.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'',
 dls=document.querySelector('.dls'),tx=document.getElementById('sc-t'),chips=[].slice.call(document.querySelectorAll('.sc-chips button')),
-names={win:'the Windows app',and:'the Android app',ext:'the browser extension'},rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+names={nix:'the macOS and Linux installer',win:'the Windows app',and:'the Android app',ext:'the browser extension'},rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pick(k,flash){if(!dls)return;[].forEach.call(dls.children,function(c){c.classList.remove('rec','flash')});var c=document.getElementById('c-'+k);if(!c)return;c.classList.add('rec');dls.classList.add('picked');dls.insertBefore(c,dls.firstChild);if(flash&&!rm){void c.offsetWidth;c.classList.add('flash')}chips.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-os')===k?'true':'false')})}
 function say(html){tx.innerHTML=html}
 function typed(plain,html){if(rm){say(html);return}var i=0;(function s(){say(plain.slice(0,i)+'<span style="opacity:.5">_</span>');if(i++<plain.length)setTimeout(s,16);else say(html)})()}
@@ -311,6 +328,7 @@ chips.forEach(function(b){b.addEventListener('click',function(){var k=b.getAttri
 [].forEach.call(document.querySelectorAll('.dlc'),function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')})})})();
 </script>
 <script>
+(function(){[].forEach.call(document.querySelectorAll('.cmd button'),function(b){if(b.id==="copy")return;b.addEventListener('click',function(){var c=b.parentNode.querySelector('code');try{navigator.clipboard.writeText(c.textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})}catch(e){}})})})();
 (function(){var dls=document.querySelector('.dls');if(!dls)return;var seen=false,hov=null;
 function rec(){return dls.querySelector('.dlc.rec')}
 function focus(c){[].forEach.call(dls.children,function(x){x.classList.toggle('big',x===c)})}
