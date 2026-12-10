@@ -13,22 +13,21 @@
     '.cu-s{border:1.5px solid #facc15;transition:opacity .25s,background .2s,border-color .2s,transform .12s;will-change:transform,width,height}' +
     '::selection{background:#facc15;color:#0c0c0d}' +
     '.cu-s.snap{background:rgba(250,204,21,.07)}' +
-    '.cu-i{position:fixed;left:0;top:0;z-index:2147483001;pointer-events:none;width:2px;height:20px;margin:-10px 0 0 -1px;border-radius:1px;background:#facc15;opacity:0}' +
-        '.cu-text .cu-i{opacity:1}.cu-text .cu-d,.cu-text .cu-s{opacity:0!important;transition:none}' +
+    '.cu-s{box-sizing:border-box}.cu-s.caret{background:#facc15;border-color:#facc15;border-radius:1px}' +
+    '.cu-text .cu-d{opacity:0!important;transition:opacity .12s}' +
     '.cu-s.press{transform-origin:50% 50%}' +
     '.cu-on .cu-d,.cu-on .cu-s{opacity:1}';
   document.head.appendChild(css);
   var d = document.createElement('div'), s = document.createElement('div');
   d.className = 'cu-d'; s.className = 'cu-s'; d.setAttribute('aria-hidden', 'true'); s.setAttribute('aria-hidden', 'true');
-  var ib = document.createElement('div'); ib.className = 'cu-i'; ib.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(s); document.body.appendChild(d); document.body.appendChild(ib);
+  document.body.appendChild(s); document.body.appendChild(d);
   var root = document.documentElement; root.classList.add('cu');
 
-  var SNAP = 'a,button,[role=button],summary,select,input,.cmd,.more,.bot,img.shot,.hlogo,.card img';
+  var SNAP = 'a,button,[role=button],summary,select,input,.cmd,.more,.bot';
   var mx = -200, my = -200, x = -200, y = -200, w = 30, h = 30, tw = 30, th = 30, tx = -200, ty = -200;
   var target = null, mode = 'free', down = false, seen = false, raf = 0;
 
-  function pad(el) { return el.matches('img.shot,.card img') ? 0 : 6; }
+  function pad(el) { return 6; }
   var hlr = null;
   function lineAt(px, py) {
     var node = null;
@@ -44,6 +43,7 @@
       var r = target.getBoundingClientRect(), p = pad(target);
       tw = r.width + p * 2; th = r.height + p * 2; tx = r.left - p + tw / 2; ty = r.top - p + th / 2;
     }
+    else if (mode === 'text') { tw = 2; th = 20; tx = mx; ty = my; }
     else { tw = th = down ? 22 : 30; tx = mx; ty = my; }
   }
   function frame() {
@@ -58,23 +58,26 @@
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function classify(el) {
-    target = null; mode = 'free';
+    var prev = target; target = null; mode = 'free';
     if (!el || !el.closest) return;
     var t = el.closest(SNAP);
     if (t) { target = t; mode = 'snap'; return; }
+    // small grace so crossing the gap between two neighbouring controls does not drop the square back to free and re-snap
+    if (prev && document.contains(prev)) { var pr = prev.getBoundingClientRect(); if (mx > pr.left - 14 && mx < pr.right + 14 && my > pr.top - 14 && my < pr.bottom + 14 && !(el.closest && el.closest('p,h1,h2,h3,li,span,b,.meta'))) { target = prev; mode = 'snap'; return; } }
     if (lineAt(mx, my)) mode = 'text';
   }
   addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
     mx = e.clientX; my = e.clientY;
     if (!seen) { seen = true; x = mx; y = my; root.classList.add('cu-on'); }
-    classify(e.target);
-    s.classList.toggle('snap', mode === 'snap'); root.classList.toggle('cu-text', mode === 'text'); ib.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
+    var before = target; classify(e.target);
+    if (mode === 'snap' && target !== before) { aim(); if (Math.hypot(tx - x, ty - y) > 120 || Math.abs(tw - w) > 160) { x = tx; y = ty; w = tw; h = th; } }
+    s.classList.toggle('snap', mode === 'snap'); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text');
     kick();
   }, { passive: true });
   addEventListener('pointerdown', function () { down = true; kick(); });
   addEventListener('pointerup', function () { down = false; kick(); });
-  addEventListener('scroll', function () { if (mx > -100) { classify(document.elementFromPoint(mx, my)); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
+  addEventListener('scroll', function () { if (mx > -100) { classify(document.elementFromPoint(mx, my)); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
   document.addEventListener('pointerleave', function () { root.classList.remove('cu-on'); seen = false; });
   document.addEventListener('pointerenter', function () { root.classList.add('cu-on'); });
 })();
