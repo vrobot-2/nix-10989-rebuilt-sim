@@ -242,7 +242,11 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .dlc:not(.rec) .btn.y{background:transparent;color:var(--y);border-color:var(--y)}
 .dlc:not(.rec) .btn.y:hover{background:var(--y);color:#0c0c0d}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hlogo{animation:none}}
-</style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
+/* frosted lens that follows the cursor near images */
+.frost{position:fixed;left:0;top:0;width:170px;height:170px;margin:-85px 0 0 -85px;border-radius:50%;pointer-events:none;z-index:40;opacity:0;transform:translate(-200px,-200px) scale(.6);transition:opacity .3s,scale .3s;-webkit-backdrop-filter:blur(8px) saturate(1.35) brightness(1.08);backdrop-filter:blur(8px) saturate(1.35) brightness(1.08);background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,.04) 62%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%)}
+.frost.on{opacity:1}
+@media(hover:none),(prefers-reduced-motion:reduce){.frost{display:none}}
+</style></head><body><div class="frost" id="frost"></div><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a><div class="nl"><a class="home on" href="/" aria-current="page">Home</a><a href="/bots">Bots</a></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><span id="ver" hidden></span><a class="navdl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
 <div class="wrap">
 <div class="hlogo" aria-hidden="true"><svg class="hl-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 318"><path d="M81 0L122 0C129 0 133 3 136 9L200 120L264 9C267 3 271 0 278 0L391 0C397 0 400 3 400 9L400 309C400 315 397 318 391 318L320 318C314 318 311 315 311 309L311 156L238 260C234 266 230 268 223 268L177 268C170 268 166 266 162 260L89 156L89 309C89 315 86 318 80 318L9 318C3 318 0 315 0 309L0 83C0 36 35 0 81 0Z" fill="#f2f2f0"/><path d="M170 20L230 20C237 20 240 26 236 32L207 80C203 86 197 86 193 80L164 32C160 26 163 20 170 20Z" fill="#F91418"/></svg>
@@ -383,4 +387,12 @@ dls.addEventListener('pointerleave',function(){hov=null;settle()});
 <script>
 (function(){var f=document.getElementById('foot');if(!f)return;var tk=0;function chk(){tk=0;var end=document.documentElement.scrollHeight-(scrollY+innerHeight);f.classList.toggle('reach',end<80&&scrollY>200)}
 addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(chk)},{passive:true});addEventListener('resize',chk);chk()})();
+</script>
+<script>
+(function(){var f=document.getElementById('frost');if(!f||!matchMedia('(hover:hover)').matches)return;var x=-300,y=-300,tx=-300,ty=-300,imgs=[].slice.call(document.querySelectorAll('.card img,.shot,.frame img')),near=false,raf=0,M=70;
+function chk(){near=false;for(var i=0;i<imgs.length;i++){var r=imgs[i].getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;if(tx>r.left-M&&tx<r.right+M&&ty>r.top-M&&ty<r.bottom+M){near=true;break}}f.classList.toggle('on',near)}
+function loop(){x+=(tx-x)*.22;y+=(ty-y)*.22;f.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+(near?1:.6)+')';raf=(Math.abs(tx-x)>.3||Math.abs(ty-y)>.3)?requestAnimationFrame(loop):0}
+addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;tx=e.clientX;ty=e.clientY;chk();if(!raf)raf=requestAnimationFrame(loop)},{passive:true});
+document.addEventListener('pointerleave',function(){f.classList.remove('on')});addEventListener('scroll',function(){if(tx>-200)chk()},{passive:true});
+})();
 </script></body></html>
