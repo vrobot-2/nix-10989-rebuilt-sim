@@ -1,6 +1,6 @@
 // FRS Mods cursor: hides the system pointer on mouse devices and draws a small dot plus a square that
 // follows the mouse, snaps onto whatever you can click or press (buttons, links, cards, chips, pictures),
-// turns into a yellow highlighter over lines of text, and presses in on click. Touch devices and "reduce motion" keep the normal pointer.
+// turns into a plain yellow I-beam over lines of text (not animated), and presses in on click. Touch devices and "reduce motion" keep the normal pointer.
 (function () {
   if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
   var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -13,13 +13,15 @@
     '.cu-s{border:1.5px solid #facc15;transition:opacity .25s,background .2s,border-color .2s,transform .12s;will-change:transform,width,height}' +
     '::selection{background:#facc15;color:#0c0c0d}' +
     '.cu-s.snap{background:rgba(250,204,21,.07)}' +
-    '.cu-s.hl{background:rgba(250,204,21,.38);border-color:transparent}' +
+    '.cu-i{position:fixed;left:0;top:0;z-index:2147483001;pointer-events:none;width:2px;height:20px;margin:-10px 0 0 -1px;border-radius:1px;background:#facc15;opacity:0}' +
+        '.cu-text .cu-i{opacity:1}.cu-text .cu-d,.cu-text .cu-s{opacity:0!important;transition:none}' +
     '.cu-s.press{transform-origin:50% 50%}' +
     '.cu-on .cu-d,.cu-on .cu-s{opacity:1}';
   document.head.appendChild(css);
   var d = document.createElement('div'), s = document.createElement('div');
   d.className = 'cu-d'; s.className = 'cu-s'; d.setAttribute('aria-hidden', 'true'); s.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(s); document.body.appendChild(d);
+  var ib = document.createElement('div'); ib.className = 'cu-i'; ib.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(s); document.body.appendChild(d); document.body.appendChild(ib);
   var root = document.documentElement; root.classList.add('cu');
 
   var SNAP = 'a,button,[role=button],summary,select,input,.cmd,.more,.bot,img.shot,.hlogo,.card img';
@@ -41,7 +43,7 @@
     if (mode === 'snap' && target && document.contains(target)) {
       var r = target.getBoundingClientRect(), p = pad(target);
       tw = r.width + p * 2; th = r.height + p * 2; tx = r.left - p + tw / 2; ty = r.top - p + th / 2;
-    } else if (mode === 'hl' && hlr) { tw = hlr.width + 8; th = hlr.height + 2; tx = hlr.left - 4 + tw / 2; ty = hlr.top - 1 + th / 2; }
+    }
     else { tw = th = down ? 22 : 30; tx = mx; ty = my; }
   }
   function frame() {
@@ -52,7 +54,7 @@
     s.style.transform = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - h / 2).toFixed(1) + 'px)' + (down && mode === 'snap' ? ' scale(.985)' : '');
     d.style.transform = 'translate(' + mx + 'px,' + my + 'px)' + (down ? ' scale(.6)' : '');
     var moving = Math.abs(tx - x) > .2 || Math.abs(ty - y) > .2 || Math.abs(tw - w) > .2 || Math.abs(th - h) > .2;
-    raf = (moving || mode === 'snap' || mode === 'hl') ? requestAnimationFrame(frame) : 0;
+    raf = (moving || mode === 'snap') ? requestAnimationFrame(frame) : 0;
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function classify(el) {
@@ -60,19 +62,19 @@
     if (!el || !el.closest) return;
     var t = el.closest(SNAP);
     if (t) { target = t; mode = 'snap'; return; }
-    var q = lineAt(mx, my); if (q) { hlr = q; mode = 'hl'; }
+    if (lineAt(mx, my)) mode = 'text';
   }
   addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
     mx = e.clientX; my = e.clientY;
     if (!seen) { seen = true; x = mx; y = my; root.classList.add('cu-on'); }
     classify(e.target);
-    s.classList.toggle('snap', mode === 'snap'); s.classList.toggle('hl', mode === 'hl');
+    s.classList.toggle('snap', mode === 'snap'); root.classList.toggle('cu-text', mode === 'text'); ib.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
     kick();
   }, { passive: true });
   addEventListener('pointerdown', function () { down = true; kick(); });
   addEventListener('pointerup', function () { down = false; kick(); });
-  addEventListener('scroll', function () { if (mode === 'snap') { kick(); } else if (mx > -100) { classify(document.elementFromPoint(mx, my)); s.classList.toggle('hl', mode === 'hl'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
+  addEventListener('scroll', function () { if (mx > -100) { classify(document.elementFromPoint(mx, my)); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
   document.addEventListener('pointerleave', function () { root.classList.remove('cu-on'); seen = false; });
   document.addEventListener('pointerenter', function () { root.classList.add('cu-on'); });
 })();
