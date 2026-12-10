@@ -268,6 +268,7 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .fz i::before,.fz i::after{display:none}
 .fz canvas{position:absolute;inset:0;width:100%;height:100%}
 html.fzon .cu-d{opacity:0!important}
+.card:hover img{transform:none}.card img,.shot{transition:none!important;will-change:transform}.shot{transform-origin:50% 50%}.shot-wrap,.shot{backface-visibility:hidden}
 </style></head><body><div class="frost" id="frost"></div><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a><div class="nl"><a class="home on" href="/" aria-current="page">Home</a><a href="/bots">Bots</a></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><span id="ver" hidden></span><a class="navdl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
 <div class="wrap">
@@ -420,13 +421,17 @@ document.addEventListener('pointerleave',function(){f.classList.remove('on')});a
 </script>
 <script>
 (function(){if(!matchMedia('(hover:hover)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;var M=90,P=[];
-[].forEach.call(document.querySelectorAll('.card img,.shot'),function(img){var par=img.parentNode;if(getComputedStyle(par).position==='static')par.style.position='relative';var fz=document.createElement('div');fz.className='fz';fz.setAttribute('aria-hidden','true');var l=document.createElement('i'),c=document.createElement('canvas');fz.appendChild(l);fz.appendChild(c);par.appendChild(fz);P.push({img:img,par:par,fz:fz,l:l,c:c,cx:c.getContext('2d'),x:0,y:0,tx:0,ty:0,on:false,W:0,H:0})});
+[].forEach.call(document.querySelectorAll('.card img,.shot'),function(img){var par=img.parentNode;if(getComputedStyle(par).position==='static')par.style.position='relative';par.style.overflow='hidden';var fz=document.createElement('div');fz.className='fz';fz.setAttribute('aria-hidden','true');var l=document.createElement('i'),c=document.createElement('canvas');fz.appendChild(l);fz.appendChild(c);par.appendChild(fz);P.push({img:img,par:par,fz:fz,l:l,c:c,cx:c.getContext('2d'),x:0,y:0,tx:0,ty:0,on:false,W:0,H:0})});
 function place(p){var r=p.img.getBoundingClientRect(),q=p.par.getBoundingClientRect();p.fz.style.left=(r.left-q.left)+'px';p.fz.style.top=(r.top-q.top)+'px';p.fz.style.width=r.width+'px';p.fz.style.height=r.height+'px';if(p.W!==r.width||p.H!==r.height){var d=Math.min(2,devicePixelRatio||1);p.W=r.width;p.H=r.height;p.c.width=r.width*d;p.c.height=r.height*d;p.d=d}return r}
 var mx=-999,my=-999,raf=0,G=22,R=170;
 function draw(p){var x=p.cx,d=p.d||1;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,p.W,p.H);for(var gx=G/2;gx<p.W;gx+=G)for(var gy=G/2;gy<p.H;gy+=G){var dx=gx-p.x,dy=gy-p.y,k=Math.max(0,1-Math.hypot(dx,dy)/R);k=k*k*(3-2*k);var r=Math.round(200+50*k),g=Math.round(200+4*k),bl=Math.round(205-184*k),al=(.2+k*.8).toFixed(2);x.fillStyle='rgba('+r+','+g+','+bl+','+al+')';x.beginPath();x.arc(gx+dx*k*.12,gy+dy*k*.12,1+k*k*4,0,6.283);x.fill()}}
 function step(){var busy=false;P.forEach(function(p){if(!p.on)return;var r=p.img.getBoundingClientRect();p.tx=mx-r.left;p.ty=my-r.top;p.x+=(p.tx-p.x)*.16;p.y+=(p.ty-p.y)*.16;p.l.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)';draw(p);if(Math.abs(p.tx-p.x)>.3||Math.abs(p.ty-p.y)>.3)busy=true});raf=busy?requestAnimationFrame(step):0}
 function upd(){var any=false;P.forEach(function(p){var r=place(p),near=r.bottom>0&&r.top<innerHeight&&mx>r.left-70&&mx<r.right+70&&my>r.top-70&&my<r.bottom+70;if(near&&!p.on){p.x=Math.max(0,Math.min(r.width,mx-r.left));p.y=Math.max(0,Math.min(r.height,my-r.top))}p.on=near;if(near)any=true;p.fz.classList.toggle('on',near)});document.documentElement.classList.toggle('fzon',any);if(!raf)raf=requestAnimationFrame(step)}
 addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;upd()},{passive:true});
+/* parallax: image drifts a few px toward the cursor and zooms slightly */
+var pr=0;function par(){var busy=false;P.forEach(function(p){var r=p.img.getBoundingClientRect(),on=p.on;var tx=on?Math.max(-1,Math.min(1,(mx-(r.left+r.width/2))/(r.width/2)))*-9:0,ty=on?Math.max(-1,Math.min(1,(my-(r.top+r.height/2))/(r.height/2)))*-6:0,ts=on?1.06:1;p.qx=(p.qx||0)+(tx-(p.qx||0))*.08;p.qy=(p.qy||0)+(ty-(p.qy||0))*.08;p.qs=(p.qs||1)+(ts-(p.qs||1))*.08;p.img.style.transform='translate('+p.qx.toFixed(2)+'px,'+p.qy.toFixed(2)+'px) scale('+p.qs.toFixed(4)+')';if(Math.abs(tx-p.qx)>.05||Math.abs(ty-p.qy)>.05||Math.abs(ts-p.qs)>.0005)busy=true});pr=busy?requestAnimationFrame(par):0}
+function kp(){if(!pr)pr=requestAnimationFrame(par)}
+addEventListener('pointermove',kp,{passive:true});addEventListener('scroll',kp,{passive:true});
 addEventListener('scroll',function(){if(mx>-900)upd()},{passive:true});document.addEventListener('pointerleave',function(){mx=my=-999;upd()});
 })();
 </script><script src="cursor.js" defer></script></body></html>
