@@ -182,6 +182,16 @@ h1 em{position:relative}
 .dls{padding:10px 0}
 @media(max-width:700px){.dlc.big{scale:1.02}}
 @media(prefers-reduced-motion:reduce){.dlc{transition:none}.dlc.big{scale:1}}
+/* or divider, easing, text growth */
+.or{display:flex;align-items:center;gap:10px;font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.opt.nb{border-top:0;padding-top:0}
+.dlc{transition:scale .9s cubic-bezier(.16,1,.3,1),background .2s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .5s,filter .5s,border-color .2s,box-shadow .5s}
+.dlc.big{scale:1.06}
+.dlc h3,.dlc p,.dlc .meta,.dlc .opt-l,.card h3,.card p{transition:font-size .6s cubic-bezier(.16,1,.3,1)}
+.dlc.big h3{font-size:21.5px}.dlc.big p{font-size:14.8px}.dlc.big .meta{font-size:11.6px}.dlc.big .opt-l{font-size:10.5px}
+.card:hover h3{font-size:18.2px}.card:hover p{font-size:14.8px}
+@media(prefers-reduced-motion:reduce){.dlc h3,.dlc p,.dlc .meta,.card h3,.card p{transition:none}}
 </style></head><body><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><div class="mark"><img src="m-logo.svg" alt=""></div><div class="t">FRS <span>Mods</span></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><div class="v"><i class="sq"></i><span id="ver">FRC REBUILT</span></div></nav>
 <div class="wrap">
@@ -204,8 +214,9 @@ h1 em{position:relative}
 <div class="scan rv" id="scan" aria-live="polite"><span class="sq2"></span><span class="sc-t" id="sc-t">Scanning your device&hellip;</span><span class="sc-chips" role="group" aria-label="Choose a platform"><button type="button" data-os="win">Windows</button><button type="button" data-os="and">Android</button><button type="button" data-os="ext">Browser</button></span></div>
 <div class="dls rv">
 <div class="dlc" id="c-win"><span class="badge">Recommended for you</span><h3>Windows app</h3><p>The sim in its own window with the mods built in, optional Discord status, and offline play after one online run. One command installs it.</p>
-<div class="opt"><span class="opt-l"><i>1</i>One command</span><div class="cmd"><code id="cmd">&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.ps1)))</code><button id="copy" type="button">Copy</button></div><span class="meta" id="m-cmd">Installs and keeps the app updated. Paste it in Windows PowerShell.</span></div>
-<div class="opt"><span class="opt-l"><i>2</i>Zip file</span><a class="btn y" id="a-win" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the zip</a><span class="meta" id="m-win">Unzip anywhere and run frs-mods.exe</span></div></div>
+<div class="opt"><span class="opt-l">Option A &middot; One command</span><div class="cmd"><code id="cmd">&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/vrobot-2/nix-10989-rebuilt-sim/master/desktop/install.ps1)))</code><button id="copy" type="button">Copy</button></div><span class="meta" id="m-cmd">Installs and keeps the app updated. Paste it in Windows PowerShell.</span></div>
+<div class="or"><span>or</span></div>
+<div class="opt nb"><span class="opt-l">Option B &middot; Zip file</span><a class="btn y" id="a-win" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the zip</a><span class="meta" id="m-win">Unzip anywhere and run frs-mods.exe</span></div></div>
 <div class="dlc" id="c-and"><span class="badge">Recommended for you</span><h3>Android</h3><p>The same mods in an Android app, signed with the project key, with offline play after one online run. Allow installs from your browser when asked.</p>
 <a class="btn y" id="a-and" href="https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases">Download the APK</a><span class="meta" id="m-and">arm64 phones and tablets</span></div>
 <div class="dlc" id="c-ext"><span class="badge">Recommended for you</span><h3>Browser extension</h3><p>Edge or Chrome on any computer. Load it unpacked in three steps; it updates its patch rules by itself.</p>
@@ -229,8 +240,8 @@ function apply(d){
  if(d.and){var b=document.getElementById('a-and');b.href=d.and.u;document.getElementById('m-and').textContent='v'+d.and.v+' · '+mb(d.and.s)+' · arm64 phones and tablets'}
  if(d.ext){var c=document.getElementById('a-ext');c.href=d.ext.u;document.getElementById('m-ext').textContent='v'+d.ext.v+' · '+mb(d.ext.s)+' · Edge, Chrome, Brave'}
 }
-var K='frsRel2',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
-if(cache&&Date.now()-cache.t<36e5){apply(cache.d)}else{
+var K='frsRel3',cache=null;try{cache=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+if(cache&&Date.now()-cache.t<6e5){apply(cache.d)}else{
  fetch('https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=30').then(function(r){return r.json()}).then(function(rs){
   var d={};rs.forEach(function(r){var t=r.tag_name||'',m=/^(?:desktop-)?v(\d+\.\d+\.\d+)$/.exec(t),gt=function(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<3;i++){if(+a[i]!==+b[i])return +a[i]>+b[i]}return false};(r.assets||[]).forEach(function(a){var n=a.name,o={u:a.browser_download_url,s:a.size};
    if(m&&/^frs-mods-desktop-windows-.*\.zip$/.test(n)&&(!d.win||gt(m[1],d.win.v))){o.v=m[1];d.win=o}
