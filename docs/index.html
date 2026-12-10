@@ -260,6 +260,9 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .fz i{transition:scale .6s cubic-bezier(.16,1,.3,1)}
 .fz.seen i{scale:1}
 .fz{transition:opacity .9s ease}.fz.on{transition:opacity .35s ease}
+/* stronger ease-out when leaving a download card */
+.dls .dlc:not(.big){transition:scale 1.5s cubic-bezier(.05,.75,.1,1),background .2s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .9s ease,filter .9s ease,border-color .5s,box-shadow 1.2s ease,z-index 0s 1.5s}
+.dls .dlc:not(.big) h3,.dls .dlc:not(.big) p,.dls .dlc:not(.big) .meta,.dls .dlc:not(.big) .opt-l{transition:transform 1.5s cubic-bezier(.05,.75,.1,1)}
 </style></head><body><div class="frost" id="frost"></div><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a><div class="nl"><a class="home on" href="/" aria-current="page">Home</a><a href="/bots">Bots</a></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><span id="ver" hidden></span><a class="navdl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
 <div class="wrap">

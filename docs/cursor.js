@@ -13,6 +13,7 @@
     '.cu-s{border:1.5px solid #facc15;transition:opacity .25s,background .2s,border-color .2s,transform .12s;will-change:transform,width,height}' +
     '::selection{background:#facc15;color:#0c0c0d}' +
     '.cu-s.snap{background:rgba(250,204,21,.07)}' +
+    '.cu-s.glass{border-color:rgba(255,255,255,.35);background:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1.5px) 0 0/12px 12px,linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(12px) saturate(1.6) brightness(1.15);backdrop-filter:blur(12px) saturate(1.6) brightness(1.15);box-shadow:inset 0 0 30px rgba(255,255,255,.1),0 12px 40px rgba(0,0,0,.35)}' +
     '.cu-s{box-sizing:border-box}.cu-s.caret{background:#facc15;border-color:#facc15;border-radius:1px}' +
     '.cu-text .cu-d{opacity:0!important;transition:opacity .12s}' +
     '.cu-s.press{transform-origin:50% 50%}' +
@@ -43,7 +44,8 @@
       var r = target.getBoundingClientRect(), p = pad(target);
       tw = r.width + p * 2; th = r.height + p * 2; tx = r.left - p + tw / 2; ty = r.top - p + th / 2;
     }
-    else if (mode === 'text') { tw = 2; th = 20; tx = mx; ty = my; }
+    else if (mode === 'glass') { tw = th = 210; tx = mx; ty = my; }
+    else if (mode === 'text') { tw = Math.max(1.5, Math.min(3, hlr ? hlr.height / 12 : 2)); th = hlr ? Math.max(12, Math.min(72, hlr.height)) : 20; tx = mx; ty = my; }
     else { tw = th = down ? 22 : 30; tx = mx; ty = my; }
   }
   function frame() {
@@ -52,19 +54,21 @@
     x += (tx - x) * k; y += (ty - y) * k; w += (tw - w) * k; h += (th - h) * k;
     s.style.width = w.toFixed(1) + 'px'; s.style.height = h.toFixed(1) + 'px';
     s.style.transform = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - h / 2).toFixed(1) + 'px)' + (down && mode === 'snap' ? ' scale(.985)' : '');
+    if (mode === 'glass' && target) { var gr = target.getBoundingClientRect(), gx = x - w / 2, gy = y - h / 2; s.style.clipPath = 'inset(' + Math.max(0, gr.top - gy) + 'px ' + Math.max(0, gx + w - gr.right) + 'px ' + Math.max(0, gy + h - gr.bottom) + 'px ' + Math.max(0, gr.left - gx) + 'px)'; } else s.style.clipPath = '';
     d.style.transform = 'translate(' + mx + 'px,' + my + 'px)' + (down ? ' scale(.6)' : '');
     var moving = Math.abs(tx - x) > .2 || Math.abs(ty - y) > .2 || Math.abs(tw - w) > .2 || Math.abs(th - h) > .2;
-    raf = (moving || mode === 'snap') ? requestAnimationFrame(frame) : 0;
+    raf = (moving || mode === 'snap' || mode === 'glass') ? requestAnimationFrame(frame) : 0;
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function classify(el) {
     var prev = target; target = null; mode = 'free';
     if (!el || !el.closest) return;
+    var gi = el.closest('[data-glass]'); if (gi) { target = gi; mode = 'glass'; return; }
     var t = el.closest(SNAP);
     if (t) { target = t; mode = 'snap'; return; }
     // small grace so crossing the gap between two neighbouring controls does not drop the square back to free and re-snap
     if (prev && document.contains(prev)) { var pr = prev.getBoundingClientRect(); if (mx > pr.left - 14 && mx < pr.right + 14 && my > pr.top - 14 && my < pr.bottom + 14 && !(el.closest && el.closest('p,h1,h2,h3,li,span,b,.meta'))) { target = prev; mode = 'snap'; return; } }
-    if (lineAt(mx, my)) mode = 'text';
+    var lq = lineAt(mx, my); if (lq) { mode = 'text'; hlr = lq; }
   }
   addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
@@ -72,12 +76,12 @@
     if (!seen) { seen = true; x = mx; y = my; root.classList.add('cu-on'); }
     var before = target; classify(e.target);
     if (mode === 'snap' && target !== before) { aim(); if (Math.hypot(tx - x, ty - y) > 120 || Math.abs(tw - w) > 160) { x = tx; y = ty; w = tw; h = th; } }
-    s.classList.toggle('snap', mode === 'snap'); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text');
+    s.classList.toggle('snap', mode === 'snap'); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text'); s.classList.toggle('glass', mode === 'glass');
     kick();
   }, { passive: true });
   addEventListener('pointerdown', function () { down = true; kick(); });
   addEventListener('pointerup', function () { down = false; kick(); });
-  addEventListener('scroll', function () { if (mx > -100) { classify(document.elementFromPoint(mx, my)); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
+  addEventListener('scroll', function () { if (mx > -100) { classify(document.elementFromPoint(mx, my)); root.classList.toggle('cu-text', mode === 'text'); s.classList.toggle('caret', mode === 'text'); s.classList.toggle('glass', mode === 'glass'); s.classList.toggle('snap', mode === 'snap'); kick(); } }, { passive: true });
   document.addEventListener('pointerleave', function () { root.classList.remove('cu-on'); seen = false; });
   document.addEventListener('pointerenter', function () { root.classList.add('cu-on'); });
 })();

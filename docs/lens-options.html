@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursor lens options · FRS Mods</title>
+<style>
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Plex Mono";src:url(fonts/plex-mono-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Plex Mono";src:url(fonts/plex-mono-700.woff2) format("woff2");font-weight:700}
+:root{--bg:#0c0c0d;--blk:#151517;--ink:#f2f2f0;--mute:#8a8a90;--line:#28282c;--y:#facc15;--sans:"Archivo",system-ui,sans-serif;--mono:"Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:500 15px/1.5 var(--sans);padding:24px}
+h1{font:800 28px var(--sans);text-transform:uppercase}p.l{color:var(--mute);max-width:640px;margin:6px 0 18px}
+.opts{display:flex;flex-wrap:wrap;gap:0;margin-bottom:18px}
+.opts button{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 16px;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);background:var(--blk)}
+.opts button+button{border-left:0}.opts button[aria-pressed=true]{background:var(--y);color:#0c0c0d;border-color:var(--y)}
+.desc{font:500 12px var(--mono);color:var(--mute);margin-bottom:18px;min-height:36px;max-width:760px}.desc b{color:var(--y)}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:1100px}
+.pic{position:relative;border:1px solid var(--line);overflow:hidden;line-height:0}.pic img{width:100%;display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.ov.focus{-webkit-backdrop-filter:blur(7px) brightness(.8);backdrop-filter:blur(7px) brightness(.8);opacity:0;transition:opacity .5s;-webkit-mask-image:radial-gradient(circle 110px at var(--mx,50%) var(--my,50%),transparent 70%,#000 100%);mask-image:radial-gradient(circle 110px at var(--mx,50%) var(--my,50%),transparent 70%,#000 100%)}
+.ov.focus.on{opacity:1}
+.ov.field{opacity:0;transition:opacity .5s}.ov.field.on{opacity:1}
+.ov.round{opacity:0;transition:opacity .6s}.ov.round.on{opacity:1}
+.ov.round i{position:absolute;left:0;top:0;width:270px;height:270px;margin:-135px 0 0 -135px;border-radius:50%;-webkit-backdrop-filter:blur(14px) saturate(1.7) brightness(1.18);backdrop-filter:blur(14px) saturate(1.7) brightness(1.18);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.26),rgba(255,255,255,.08) 52%,rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 0 44px rgba(255,255,255,.14),0 14px 50px rgba(0,0,0,.4)}
+canvas.ov{width:100%;height:100%}
+</style></head><body>
+<h1>Cursor lens options</h1>
+<p class="l">Move the cursor over the pictures. Pick an option and tell me which one you want on the site. A and B use the cursor's own dot and square; C is a dot field that reacts to the dot; D is the lens you have now.</p>
+<div class="opts" id="opts"><button data-m="A" aria-pressed="true">A · Glass square</button><button data-m="B" aria-pressed="false">B · Focus</button><button data-m="C" aria-pressed="false">C · Dot field</button><button data-m="D" aria-pressed="false">D · Round lens (now)</button><button data-m="N" aria-pressed="false">None</button></div>
+<div class="desc" id="desc"></div>
+<div class="g" id="g">
+<div class="pic"><img src="img/home.png" alt=""></div><div class="pic"><img src="img/bots-match.webp" alt=""></div>
+<div class="pic"><img src="img/scouting.png" alt=""></div><div class="pic"><img src="img/graphics-settings.png" alt=""></div>
+</div>
+<script>
+(function(){
+var D={A:'<b>Glass square.</b> The cursor square itself grows into a frosted glass pane with faint dots when you reach a picture, cropped to the frame. The yellow dot stays at its centre. Leaving shrinks it back to the normal square.',
+B:'<b>Focus.</b> The picture softens and darkens a little, and a clear sharp circle follows the dot, like a spotlight of focus. The square stays its normal size.',
+C:'<b>Dot field.</b> A grid of faint dots covers the picture and lights up yellow and swells near the dot, like a magnetic field. No blur. Cropped to the frame.',
+D:'<b>Round lens.</b> The separate frosted circle you have now, with dots inside.',N:'No lens: just the dot and the square.'};
+var pics=[].slice.call(document.querySelectorAll('.pic')),mode='A',mx=-999,my=-999,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var st=pics.map(function(p){var f=document.createElement('div');f.className='ov focus';var c=document.createElement('canvas');c.className='ov field';var r=document.createElement('div');r.className='ov round';r.innerHTML='<i></i>';p.appendChild(f);p.appendChild(c);p.appendChild(r);return {p:p,f:f,c:c,r:r,x:0,y:0,on:false,ctx:c.getContext('2d')}});
+function set(m){mode=m;[].forEach.call(document.querySelectorAll('#opts button'),function(b){b.setAttribute('aria-pressed',b.dataset.m===m?'true':'false')});document.getElementById('desc').innerHTML=D[m];
+ st.forEach(function(s){s.p.querySelector('img')[m==='A'?'setAttribute':'removeAttribute']('data-glass','')})}
+[].forEach.call(document.querySelectorAll('#opts button'),function(b){b.onclick=function(){set(b.dataset.m)}});
+function size(s){var r=s.p.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);s.c.width=r.width*d;s.c.height=r.height*d;s.d=d}
+st.forEach(size);addEventListener('resize',function(){st.forEach(size)});
+addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY},{passive:true});
+function frame(){requestAnimationFrame(frame);
+ st.forEach(function(s){var r=s.p.getBoundingClientRect(),near=mx>r.left-70&&mx<r.right+70&&my>r.top-70&&my<r.bottom+70&&r.bottom>0&&r.top<innerHeight,tx=mx-r.left,ty=my-r.top;
+  if(near&&!s.on){s.x=Math.max(0,Math.min(r.width,tx));s.y=Math.max(0,Math.min(r.height,ty))}s.on=near;s.x+=(tx-s.x)*.16;s.y+=(ty-s.y)*.16;
+  s.f.classList.toggle('on',near&&mode==='B');s.f.style.setProperty('--mx',s.x+'px');s.f.style.setProperty('--my',s.y+'px');
+  s.r.classList.toggle('on',near&&mode==='D');s.r.firstChild.style.transform='translate('+s.x+'px,'+s.y+'px)';
+  var fo=near&&mode==='C';s.c.classList.toggle('on',fo);
+  if(fo||s.c.classList.contains('on')){var x=s.ctx,d=s.d,W=r.width,H=r.height,G=22;x.clearRect(0,0,s.c.width,s.c.height);x.setTransform(d,0,0,d,0,0);
+   for(var gx=G/2;gx<W;gx+=G)for(var gy=G/2;gy<H;gy+=G){var dx=gx-s.x,dy=gy-s.y,k=Math.max(0,1-Math.hypot(dx,dy)/150),rad=1+k*k*4.2;x.fillStyle=k>0.02?'rgba(250,204,21,'+(.25+k*.75).toFixed(2)+')':'rgba(255,255,255,.22)';
+    var ox=dx*k*k*.12,oy=dy*k*k*.12;x.beginPath();x.arc(gx+ox,gy+oy,rad,0,6.283);x.fill()}}})}
+set('A');frame();
+})();
+</script>
+<script src="cursor.js"></script>
+</body></html>
