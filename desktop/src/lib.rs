@@ -53,16 +53,45 @@ fn discord_running() -> bool {
     })
 }
 
-// Update check (Windows): looks for a newer desktop release on GitHub, tells the page's bar, and opens the release page on click. Nothing is installed by itself.
+// Update check (Windows): looks for a newer desktop release on GitHub and tells the page's bar. Clicking the bar's update pill downloads that release's zip, swaps the exe and restarts (install_update); if that fails the release page opens instead.
 #[cfg(windows)]
 fn check_update(w: tauri::WebviewWindow) {
     std::thread::spawn(move || {
         let Ok(mut resp) = ureq::get("https://api.github.com/repos/vrobot-2/nix-10989-rebuilt-sim/releases?per_page=20").header("User-Agent", "frs-mods-desktop").call() else { return };
         let Ok(v) = resp.body_mut().read_json::<serde_json::Value>() else { return };
         let cur: Vec<u32> = env!("CARGO_PKG_VERSION").split('.').filter_map(|p| p.parse().ok()).collect();
-        let best = v.as_array().into_iter().flatten().filter_map(|r| { let t = r["tag_name"].as_str()?; let n: Vec<u32> = t.strip_prefix("desktop-v").or_else(|| t.strip_prefix("v"))?.split('.').filter_map(|p| p.parse().ok()).collect(); if t.starts_with("v") && n.first().copied().unwrap_or(0) < 1 { return None; } Some((n, t.to_string(), r["html_url"].as_str()?.to_string())) }).max_by(|a, b| a.0.cmp(&b.0));
-        if let Some((n, tag, url)) = best { if n > cur && url.starts_with("https://github.com/vrobot-2/") { std::thread::sleep(std::time::Duration::from_secs(8)); let _ = w.eval(&format!("window.__nixUpdate={{tag:{:?},url:{:?}}}", tag.trim_start_matches("desktop-"), url)); } }
+        let best = v.as_array().into_iter().flatten().filter_map(|r| { let t = r["tag_name"].as_str()?; let n: Vec<u32> = t.strip_prefix("desktop-v").or_else(|| t.strip_prefix("v"))?.split('.').filter_map(|p| p.parse().ok()).collect(); if t.starts_with("v") && n.first().copied().unwrap_or(0) < 1 { return None; } let zip = r["assets"].as_array().into_iter().flatten().filter_map(|a| { let nm = a["name"].as_str()?; if nm.starts_with("frs-mods-desktop-windows-") && nm.ends_with(".zip") { a["browser_download_url"].as_str().map(|s| s.to_string()) } else { None } }).next().unwrap_or_default(); Some((n, t.to_string(), r["html_url"].as_str()?.to_string(), zip)) }).max_by(|a, b| a.0.cmp(&b.0));
+        if let Ok(e) = std::env::current_exe() { let _ = std::fs::remove_file(e.with_file_name("frs-mods.old.exe")); }
+        if let Some((n, tag, url, zip)) = best { if n > cur && url.starts_with("https://github.com/vrobot-2/") { std::thread::sleep(std::time::Duration::from_secs(8)); let _ = w.eval(&format!("window.__nixUpdate={{tag:{:?},url:{:?},zip:{:?}}}", tag.trim_start_matches("desktop-"), url, zip)); } }
     });
+}
+
+// Self-update (Windows): downloads the release zip, unpacks it, renames the running exe aside (Windows allows that), puts the new one in its place and starts it.
+#[cfg(windows)]
+fn install_update(url: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    if !url.starts_with("https://github.com/vrobot-2/nix-10989-rebuilt-sim/releases/download/") { return Err("unexpected address".into()); }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = std::env::temp_dir().join("frsmods-update");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let zip = dir.join("update.zip");
+    let mut resp = ureq::get(url).header("User-Agent", "frs-mods-desktop").call().map_err(|e| e.to_string())?;
+    { let mut f = std::fs::File::create(&zip).map_err(|e| e.to_string())?; std::io::copy(&mut resp.body_mut().as_reader(), &mut f).map_err(|e| e.to_string())?; }
+    let out = dir.join("x");
+    let q = |p: &std::path::Path| p.display().to_string().replace('\'', "''");
+    let st = std::process::Command::new("powershell").creation_flags(0x0800_0000)
+        .args(["-NoProfile", "-NonInteractive", "-Command", &format!("Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force", q(&zip), q(&out))]).status().map_err(|e| e.to_string())?;
+    if !st.success() { return Err("could not unpack".into()); }
+    let newexe = out.join("frs-mods.exe");
+    if std::fs::metadata(&newexe).map(|m| m.len()).unwrap_or(0) < 1_000_000 { return Err("download looks wrong".into()); }
+    let old = exe.with_file_name("frs-mods.old.exe");
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::copy(&newexe, &exe) { let _ = std::fs::rename(&old, &exe); return Err(e.to_string()); }
+    std::process::Command::new(&exe).spawn().map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -78,6 +107,7 @@ pub fn run() {
                     if url.scheme() != "frsmods-cmd" { return true; }
                     if let Some(w) = handle.get_webview_window("main") {
                         if url.host_str().map_or(false, |h| h.starts_with("presence")) { presence(&url); return false; }
+                        if url.host_str() == Some("install-update") { #[cfg(windows)] { let z = url.query_pairs().find(|(k, _)| k == "u").map(|(_, v)| v.to_string()).unwrap_or_default(); let rel = url.query_pairs().find(|(k, _)| k == "r").map(|(_, v)| v.to_string()).unwrap_or_default(); let h2 = handle.clone(); std::thread::spawn(move || { match install_update(&z) { Ok(()) => { h2.exit(0); } Err(_) => { if rel.starts_with("https://github.com/vrobot-2/") { let _ = std::process::Command::new("explorer").arg(rel).spawn(); } if let Some(w) = h2.get_webview_window("main") { let _ = w.eval("window.__nixUpdateFailed=true"); } } } }); } return false; }
                         if url.host_str() == Some("open-update") { for (k, v) in url.query_pairs() { if k == "u" && v.starts_with("https://github.com/vrobot-2/") { #[cfg(windows)] { let _ = std::process::Command::new("explorer").arg(v.to_string()).spawn(); } } } return false; }
                         match url.host_str().unwrap_or("") {
                             "drag" => { let _ = w.start_dragging(); }

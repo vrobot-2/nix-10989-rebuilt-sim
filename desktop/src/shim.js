@@ -120,8 +120,9 @@
 
     // update pill (only when a newer release exists)
     const up = document.createElement('div'); up.style.cssText = 'display:none;height:' + BAR_H + 'px;align-items:center;padding:0 14px;color:#0c0c0d;background:#facc15;font:700 11px ' + MONO + ';letter-spacing:.06em;text-transform:uppercase;cursor:pointer';
-    up.onclick = () => { if (window.__nixUpdate) cmd('open-update?u=' + encodeURIComponent(window.__nixUpdate.url)); };
-    setInterval(() => { if (window.__nixUpdate) { up.textContent = 'Update ' + window.__nixUpdate.tag + ' available'; up.style.display = 'flex'; } }, 2000);
+    let updating = false;
+    up.onclick = () => { const u = window.__nixUpdate; if (!u || updating) return; if (u.zip) { updating = true; up.textContent = 'Updating…'; up.style.cursor = 'default'; cmd('install-update?u=' + encodeURIComponent(u.zip) + '&r=' + encodeURIComponent(u.url)); } else cmd('open-update?u=' + encodeURIComponent(u.url)); };
+    setInterval(() => { if (window.__nixUpdate) { if (window.__nixUpdateFailed) { updating = false; window.__nixUpdateFailed = false; up.style.cursor = 'pointer'; } if (!updating) up.textContent = 'Update ' + window.__nixUpdate.tag + (window.__nixUpdate.zip ? ': click to install' : ' available'); up.style.display = 'flex'; } }, 2000);
 
     grp.appendChild(up); grp.appendChild(gear);
     grp.appendChild(mk(ICON.min, 'Minimize', 'rgba(255,255,255,.18)', () => cmd('min')));

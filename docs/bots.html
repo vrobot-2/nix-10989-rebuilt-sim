@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bots · FRS Mods</title>
+<meta name="description" content="A 3D viewer for the custom robots that FRS Mods adds to the FRC REBUILT simulator.">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(fonts/plex-mono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(fonts/plex-mono-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--bg:#0c0c0d;--blk:#151517;--ink:#f2f2f0;--mute:#8a8a90;--faint:#55555b;--line:#28282c;--y:#facc15;--ok:#4ade80;--sans:"Archivo","Segoe UI",system-ui,sans-serif;--mono:"Plex Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+nav{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:rgba(12,12,13,.9);position:relative;z-index:10;flex:none}
+.mark{width:56px;background:#fff;display:grid;place-items:center}.mark img{width:30px;display:block}
+nav .t{padding:14px 16px;font:800 18px/1 var(--sans);letter-spacing:.02em;text-transform:uppercase;align-self:center;color:var(--ink);text-decoration:none}nav .t span{color:var(--y)}
+.nl{display:flex;align-self:stretch;margin:0 auto}
+.nl a{display:flex;align-items:center;padding:0 18px;font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-decoration:none;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+.nl a:hover{color:var(--ink)}.nl a.on{color:var(--y);border-color:var(--y)}
+.navdl{display:flex;align-items:center;gap:8px;padding:0 20px;background:var(--y);color:#0c0c0d;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .15s}
+.navdl:hover{background:#fde047}.navdl svg{width:15px;height:15px;flex:none}
+main{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr;position:relative}
+.menu{border-right:1px solid var(--line);background:rgba(21,21,23,.7);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.eyebrow{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--mute);padding:20px 20px 10px}
+.bots{display:flex;flex-direction:column}
+.bot{all:unset;box-sizing:border-box;cursor:pointer;position:relative;padding:14px 20px 14px 24px;display:block;transition:background .2s,padding .25s}
+.bot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faint);transition:background .2s,width .2s}
+.bot b{display:block;font:800 22px/1.1 var(--sans);text-transform:uppercase;letter-spacing:.01em;color:var(--mute);transition:color .2s}
+.bot span{display:block;font:500 11px var(--mono);color:var(--faint);letter-spacing:.06em;margin-top:3px}
+.bot:hover{background:rgba(255,255,255,.03)}.bot:hover b{color:var(--ink)}
+.bot[aria-pressed=true]{background:#1c1c1f;padding-left:30px}.bot[aria-pressed=true]::before{background:var(--y);width:6px}.bot[aria-pressed=true] b{color:var(--ink)}
+.bot:focus-visible{outline:2px solid var(--y);outline-offset:-2px}
+.fin{display:flex;gap:0;padding:0 16px}
+.fin button{all:unset;box-sizing:border-box;flex:1;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:var(--blk);border:1px solid var(--line);transition:background .15s,color .15s,border-color .15s}
+.fin button+button{border-left:0}.fin button i{width:10px;height:10px;display:inline-block;border:1px solid #fff3}
+.fin button:hover{color:var(--ink)}.fin button[aria-pressed=true]{background:var(--y);color:#0c0c0d;border-color:var(--y)}.fin button:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+.team{margin:auto 16px 16px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);background:var(--blk);position:relative}
+.team::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--y)}
+.team i{width:30px;height:30px;background:var(--y);flex:none;clip-path:polygon(50% 0,100% 100%,0 100%);margin-left:6px}
+.team small{display:block;font:700 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}.team b{display:block;font:800 16px var(--sans);text-transform:uppercase}.team span{display:block;font:500 11px var(--mono);color:var(--mute)}
+.spec{position:absolute;top:62px;right:14px;width:270px;z-index:2;background:rgba(21,21,23,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-left:4px solid var(--y);padding:12px 14px 6px}
+.spec h4{font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.sr{padding:7px 0;border-top:1px solid var(--line)}.sr:first-of-type{border-top:0}
+.sr div{display:flex;justify-content:space-between;align-items:baseline;font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sr div b{font:800 16px var(--sans);color:var(--ink);letter-spacing:0}.sr div b em{font:500 11px var(--mono);font-style:normal;color:var(--mute);margin-left:2px}
+.sr .bar{height:3px;background:var(--line);margin-top:6px;overflow:hidden}.sr .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .9s cubic-bezier(.16,1,.3,1)}
+.prog{height:4px;background:var(--line);margin-top:10px;overflow:hidden;width:min(260px,40vw);margin-left:auto}.prog i{display:block;height:100%;background:var(--y);width:0;transition:width .9s cubic-bezier(.16,1,.3,1)}
+
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1b1b1f 0%,#0c0c0d 70%);touch-action:none}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;opacity:.28;mask-image:radial-gradient(ellipse at 50% 55%,#000 10%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,#000 10%,transparent 70%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}canvas:active{cursor:grabbing}
+.tools{position:absolute;top:14px;right:14px;display:flex;gap:0;z-index:2}
+.tools button{all:unset;box-sizing:border-box;cursor:pointer;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:9px 12px;background:rgba(21,21,23,.8);border:1px solid var(--line);color:var(--mute);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s,color .15s}
+.tools button+button{border-left:0}.tools button:hover{color:var(--ink)}.tools button[aria-pressed=true]{background:var(--y);color:#0c0c0d;border-color:var(--y)}
+.tools button:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+.big{position:absolute;right:26px;bottom:20px;text-align:right;pointer-events:none;z-index:2}
+.big b{display:block;font:800 clamp(48px,8vw,104px)/.9 var(--sans);letter-spacing:-.02em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.big b i{font-style:normal;color:var(--y)}
+.big strong{display:block;font:800 20px var(--sans);text-transform:uppercase;margin-top:6px}
+.big span{display:block;font:500 11px var(--mono);color:var(--mute);letter-spacing:.06em;margin-top:2px}
+.hint{position:absolute;left:18px;top:20px;max-width:46%;font:500 11px var(--mono);color:var(--faint);letter-spacing:.05em;z-index:2;pointer-events:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:rgba(12,12,13,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:opacity .4s}
+.load.hide{opacity:0;pointer-events:none}
+.load div{width:min(320px,70%);font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.load .bar{height:4px;background:var(--line);margin-top:10px;overflow:hidden}.load .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
+.load em{font-style:normal;color:var(--y)}
+.err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:360px;padding:14px 16px;border:1px solid rgba(248,113,113,.4);border-left:4px solid #f87171;background:rgba(248,113,113,.07);color:#fca5a5;font-size:14px;display:none}
+.rv{opacity:0;transform:translateY(12px);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@media(max-width:820px){
+ body{overflow:auto}
+ main{grid-template-columns:1fr;flex:none}
+ .menu{border-right:0;border-bottom:1px solid var(--line)}
+ .bots{flex-direction:row;overflow:auto}.bot{flex:1 0 auto;padding:12px 18px}.bot b{font-size:18px}.bot::before{top:auto;height:3px;width:100%!important;bottom:0}
+ .bot[aria-pressed=true]{padding-left:18px}
+ .spec{position:static;width:auto;margin:0;border-left:0;border-top:4px solid var(--y)}
+ main{grid-template-rows:auto auto 62vh}
+ .big{bottom:12px}
+ .nl a{padding:0 10px}.navdl{padding:0 14px}.navdl span{display:none}
+ .big{right:16px;bottom:12px}.hint{display:none}
+}
+@media(max-width:480px){.nl a.home{display:none}nav .t{padding:14px 10px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none}*{transition:none!important}}
+</style></head><body>
+<nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a>
+<div class="nl"><a class="home" href="/">Home</a><a class="on" href="/bots" aria-current="page">Bots</a></div>
+<a class="navdl" href="/#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
+<main>
+<aside class="menu">
+<div class="eyebrow">Our bots</div>
+<div class="bots" id="bots" role="group" aria-label="Choose a robot"></div>
+<div class="eyebrow">Bumpers</div>
+<div class="fin" id="fin" role="group" aria-label="Bumper finish"><button type="button" data-f="red" aria-pressed="false"><i style="background:#d6182b"></i>Red</button><button type="button" data-f="blue" aria-pressed="false"><i style="background:#1b5fd0"></i>Blue</button><button type="button" data-f="vanity" aria-pressed="true"><i style="background:linear-gradient(135deg,#facc15 50%,#17181b 50%)"></i>Vanity</button></div>
+<div class="team"><i></i><div><small>Drive team</small><b id="tm"></b><span id="rg"></span></div></div>
+</aside>
+<section class="stage" id="stage">
+<canvas id="c" aria-label="3D robot viewer"></canvas>
+<div class="tools" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3/4</button><button type="button" data-v="front" aria-pressed="false">Front</button><button type="button" data-v="side" aria-pressed="false">Side</button><button type="button" data-v="top" aria-pressed="false">Top</button><button type="button" id="spin" aria-pressed="true">Spin</button></div>
+<aside class="spec" id="spec"></aside>
+<div class="big" id="big"></div>
+<div class="hint">Drag to turn · scroll or pinch to zoom · a preview of the robots the mod adds to the sim</div>
+<div class="load" id="load"><div><span id="lt">Loading</span> <em id="lp"></em><div class="bar"><i id="lb"></i></div></div></div>
+<div class="err" id="err"></div>
+</section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script>
+(function(){
+var BOTS=[
+{id:'10989',num:'10989',name:'Phoenix',team:'Team 10989',org:'BLAST Robotics',region:'Berwyn, PA',mb:15.5,sp:4.3,mass:49.9,hop:50,fire:12,intake:10,bump:'0.864 × 0.839'},
+{id:'293',num:'293',name:'Spike',team:'Team 293',org:'Team 293',region:'Pennington, NJ',mb:7.3,sp:4.6,mass:56.7,hop:50,fire:6,intake:22,bump:'0.889 × 0.889'},
+{id:'484',num:'484',name:'Bruiser',team:'Team 484',org:'Roboforce',region:'Havertown, PA',mb:9.1,sp:4.42,mass:47.6,hop:50,fire:7,intake:30,bump:'0.825 × 0.900'}];
+var STATS=[['Top speed','sp',' m/s',5],['Mass','mass',' kg',70],['Hopper','hop',' balls',60],['Fire rate','fire',' /s',14],['Intake rate','intake',' /s',35]];
+var cv=document.getElementById('c'),stage=document.getElementById('stage'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;
+var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.05,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0x303038,.9));
+var key=new THREE.DirectionalLight(0xfff2d6,1.5);key.position.set(3,5,4);scene.add(key);
+var rim=new THREE.DirectionalLight(0x8aa4ff,.7);rim.position.set(-4,2,-3);scene.add(rim);
+var pivot=new THREE.Group();scene.add(pivot);
+var ringGrp=new THREE.Group();scene.add(ringGrp);
+var cur=null,cache={},mats=[],groups={},hidden={},busy=0;
+var S={az:.62,el:.42,r:3,az0:.62,el0:.42,r0:3,tx:0,ty:.35,spin:true,idle:0,minR:.8,maxR:9};
+function lin(c){c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
+var LUT=new Float32Array(256);for(var i=0;i<256;i++)LUT[i]=lin(i);
+var $=function(id){return document.getElementById(id)};
+function showErr(m){var e=$('err');e.textContent=m;e.style.display='block';$('load').classList.add('hide')}
+function fetchBin(url,mb,onp){return fetch(url).then(function(r){if(!r.ok)throw new Error('download failed ('+r.status+')');var tot=+r.headers.get('content-length')||mb*1e6,got=0,rd=r.body.getReader(),ch=[];
+ return (function pump(){return rd.read().then(function(x){if(x.done)return;ch.push(x.value);got+=x.value.length;onp(Math.min(1,got/tot));return pump()})})().then(function(){
+  if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unpack the model. Try a recent Chrome, Edge, Safari or Firefox.');
+  return new Response(new Blob(ch).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()})})}
+function build(meta,buf){var grp=new THREE.Group(),box=new THREE.Box3(),G={},tri=0;
+ meta.groups.forEach(function(g){var n=g.vertices,q=new Uint16Array(buf,g.pos,n*3),col=new Uint8Array(buf,g.col,n*3),idx=new Uint32Array(buf,g.idx,g.triangles*3),
+  p=new Float32Array(n*3),c=new Float32Array(n*3),sx=(g.hi[0]-g.lo[0])/65535,sy=(g.hi[1]-g.lo[1])/65535,sz=(g.hi[2]-g.lo[2])/65535;
+  for(var i=0;i<n;i++){var x=g.lo[0]+q[i*3]*sx,y=g.lo[1]+q[i*3+1]*sy,z=g.lo[2]+q[i*3+2]*sz;p[i*3]=x*.001;p[i*3+1]=z*.001;p[i*3+2]=-y*.001;c[i*3]=LUT[col[i*3]];c[i*3+1]=LUT[col[i*3+1]];c[i*3+2]=LUT[col[i*3+2]]}
+  var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('color',new THREE.BufferAttribute(c,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeVertexNormals();
+  var glass=/glass$/.test(g.name),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:glass?.1:.5,metalness:glass?0:.3,side:THREE.DoubleSide,transparent:glass,opacity:glass?.22:1,depthWrite:!glass});
+  var mesh=new THREE.Mesh(geo,m);mesh.name=g.name;if(/^bumper/.test(g.name))mesh.userData.orig=c.slice();grp.add(mesh);G[g.name]=mesh;tri+=g.triangles;geo.computeBoundingBox();box.union(geo.boundingBox)});
+ return {grp:grp,G:G,box:box,tri:tri,n:meta.groups.length}}
+function dispose(o){o.grp.traverse(function(m){if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}
+function fit(o){var b=o.box,c=new THREE.Vector3();b.getCenter(c);o.grp.position.set(-c.x,-b.min.y,-c.z);var s=new THREE.Vector3();b.getSize(s);o.size=s;var d=Math.max(s.x,s.z);
+ S.tx=0;S.ty=s.y*.45;S.r0=S.r=Math.max(2,(Math.max(s.x,s.y,s.z)*1.25)/Math.tan(cam.fov*Math.PI/360)*.82);S.minR=S.r*.35;S.maxR=S.r*2.6;
+ while(ringGrp.children.length)ringGrp.remove(ringGrp.children[0]);
+ var rr=d*.78,ring=new THREE.Mesh(new THREE.RingGeometry(rr,rr*1.018,160),new THREX_B(0xfacc15));ring.rotation.x=-Math.PI/2;ring.position.y=.002;ringGrp.add(ring);
+ var r2=new THREE.Mesh(new THREE.RingGeometry(rr*1.1,rr*1.108,160),new THREX_B(0x55555b));r2.rotation.x=-Math.PI/2;r2.position.y=.002;ringGrp.add(r2);
+ var disc=new THREE.Mesh(new THREE.CircleGeometry(rr,96),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.05,depthWrite:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.001;ringGrp.add(disc)}
+function THREX_B(c){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,side:THREE.DoubleSide})}
+var FIN='vanity';
+function finish(o,f){FIN=f;[].forEach.call(document.querySelectorAll('#fin button'),function(b){b.setAttribute('aria-pressed',b.dataset.f===f?'true':'false')});
+ Object.keys(o.G).forEach(function(k){var m=o.G[k];if(!m.userData.orig)return;var c=m.geometry.attributes.color,a=c.array,s=m.userData.orig;
+  for(var i=0;i<a.length;i+=3){var r=s[i],g=s[i+1],bb=s[i+2],L=.2126*r+.7152*g+.0722*bb,light=L>.45;
+   if(f==='vanity'){a[i]=r;a[i+1]=g;a[i+2]=bb}
+   else if(f==='red'){if(light){a[i]=r;a[i+1]=g;a[i+2]=bb}else{a[i]=.62;a[i+1]=.012;a[i+2]=.03}}
+   else if(f==='blue'){if(light){a[i]=r;a[i+1]=g;a[i+2]=bb}else{a[i]=.008;a[i+1]=.1;a[i+2]=.6}}}
+  c.needsUpdate=true})}
+[].forEach.call(document.querySelectorAll('#fin button'),function(b){b.onclick=function(){if(cur)finish(cur,b.dataset.f)}});
+function show(b){var o=cache[b.id];if(cur)pivot.remove(cur.grp);cur=o;pivot.add(o.grp);fit(o);
+ $('big').innerHTML='<b>'+b.num+'</b><strong>'+b.name+'</strong><span>'+b.team+' · '+b.region+'</span><div class="prog"><i id="pg"></i></div>';
+ $('tm').textContent=b.org;$('rg').textContent=b.region;
+ var sp=$('spec');sp.innerHTML='<h4>Specs · '+b.name+'</h4>'+STATS.map(function(s){return '<div class="sr"><div>'+s[0]+'<b>'+b[s[1]]+'<em>'+s[2]+'</em></b></div><div class="bar"><i data-w="'+Math.min(100,b[s[1]]/s[3]*100).toFixed(0)+'"></i></div></div>'}).join('')+'<div class="sr"><div>Bumpers<b>'+b.bump+'<em> m</em></b></div></div><div class="sr"><div>Triangles<b>'+(o.tri/1000).toFixed(0)+'k<em> · '+o.n+' parts</em></b></div></div>';
+ requestAnimationFrame(function(){requestAnimationFrame(function(){[].forEach.call(sp.querySelectorAll('.bar i'),function(i){i.style.width=i.dataset.w+'%'});var pg=$('pg');if(pg)pg.style.width=Math.min(100,b.sp/5*100)+'%'})});
+ finish(o,FIN);
+ $('load').classList.add('hide');setView('iso',true)}
+function pick(b){busy++;var my=busy;[].forEach.call(document.querySelectorAll('.bot'),function(x){x.setAttribute('aria-pressed',x.dataset.id===b.id?'true':'false')});
+ try{history.replaceState(null,'','#'+b.id)}catch(e){}
+ if(cache[b.id]){show(b);return}
+ var L=$('load');L.classList.remove('hide');$('lt').textContent='Loading '+b.name;$('lp').textContent='';$('lb').style.width='0';
+ Promise.all([fetch('models/'+b.id+'.json').then(function(r){return r.json()}),fetchBin('models/'+b.id+'.bin.gz',b.mb,function(f){$('lb').style.width=(f*100).toFixed(0)+'%';$('lp').textContent=(f*b.mb).toFixed(1)+' / '+b.mb+' MB'})]).then(function(a){
+  $('lt').textContent='Building';cache[b.id]=build(a[0],a[1]);if(my===busy)show(b)}).catch(function(e){showErr(e.message||'Could not load the model')})}
+var bl=$('bots');BOTS.forEach(function(b,i){var e=document.createElement('button');e.type='button';e.className='bot rv';e.style.animationDelay=(i*80)+'ms';e.dataset.id=b.id;e.setAttribute('aria-pressed','false');e.innerHTML='<b>'+b.num+' '+b.name+'</b><span>'+b.team+'</span>';e.onclick=function(){pick(b)};bl.appendChild(e)});
+var V={iso:[.62,.42],front:[Math.PI/2,.08],side:[0,.08],top:[.62,1.5]};
+function setView(k,quiet){var v=V[k];S.az0=v[0];S.el0=v[1];S.r0=S.r0||S.r;if(!quiet)S.idle=performance.now();[].forEach.call(document.querySelectorAll('.tools [data-v]'),function(b){b.setAttribute('aria-pressed',b.dataset.v===k?'true':'false')});if(quiet){S.az=S.az0;S.el=S.el0}}
+[].forEach.call(document.querySelectorAll('.tools [data-v]'),function(b){b.onclick=function(){S.spin=false;$('spin').setAttribute('aria-pressed','false');pivot.rotation.y=0;setView(b.dataset.v)}});
+$('spin').onclick=function(){S.spin=!S.spin;this.setAttribute('aria-pressed',S.spin?'true':'false')};
+var ptr={},pd=0,drag=false;
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];drag=true;S.idle=performance.now();pd=0});
+cv.addEventListener('pointermove',function(e){var p=ptr[e.pointerId];if(!p)return;var ks=Object.keys(ptr);
+ if(ks.length===2){var o=ptr[ks[0]==e.pointerId?ks[1]:ks[0]],d=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(pd){S.r0=S.r=clampR(S.r*pd/d)}pd=d}
+ else{S.az0=S.az=S.az-(e.clientX-p[0])*.008;S.el0=S.el=Math.max(.02,Math.min(1.55,S.el+(e.clientY-p[1])*.006))}
+ p[0]=e.clientX;p[1]=e.clientY;S.idle=performance.now()});
+function up(e){delete ptr[e.pointerId];pd=0}cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();S.r0=S.r=clampR(S.r*Math.exp(e.deltaY*.0012));S.idle=performance.now()},{passive:false});
+function clampR(r){return Math.max(S.minR,Math.min(S.maxR,r))}
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);size();
+var last=performance.now();
+(function loop(t){requestAnimationFrame(loop);var dt=Math.min(.05,(t-last)/1000);last=t;
+ if(S.spin&&!rm&&t-S.idle>2500&&cur)pivot.rotation.y+=dt*.35;
+ var k=1-Math.pow(.0005,dt);S.az+=(S.az0-S.az)*k*(Object.keys(ptr).length?0:1);S.el+=(S.el0-S.el)*k*(Object.keys(ptr).length?0:1);
+ var cx=S.tx+S.r*Math.cos(S.el)*Math.sin(S.az),cy=S.ty+S.r*Math.sin(S.el),cz=S.r*Math.cos(S.el)*Math.cos(S.az);
+ cam.position.set(cx,cy,cz);cam.lookAt(S.tx,S.ty,0);R.render(scene,cam)})(performance.now());
+var h=(location.hash||'').slice(1),first=BOTS.filter(function(b){return b.id===h})[0]||BOTS[0];pick(first);
+})();
+</script>
+</body></html>

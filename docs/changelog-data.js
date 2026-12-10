@@ -1,8 +1,14 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '1.0.1',
+    version: '1.0.2',
     entries: [
+      { v: '1.0.2', t: 'One-click updates for Windows, install scripts and a bots page', items: [
+        'Windows: the update pill now installs the new version for you (download, swap, restart) instead of opening the release page',
+        'New install script for macOS and Linux: one command in Terminal picks the right build and updates it when run again',
+        'New Bots page on the site: a 3D viewer for the custom robots the mod adds',
+        'Site: device detection on the download section, animated numbers, tidier layout'
+      ] },
       { v: '1.0.1', t: 'Desktop updates itself through game updates', items: [
         'Fixed: the desktop app never used the published patch rules, so a game update could switch graphics off until the next release. It now picks them up by itself',
         'Rich Presence and the Spectate button are on by default while Discord is running; turn either off in the gear panel and it stays off',
