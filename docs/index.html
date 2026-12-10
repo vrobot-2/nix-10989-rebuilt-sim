@@ -246,6 +246,11 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .frost{position:fixed;left:0;top:0;width:170px;height:170px;margin:-85px 0 0 -85px;border-radius:50%;pointer-events:none;z-index:40;opacity:0;transform:translate(-200px,-200px) scale(.6);transition:opacity .3s,scale .3s;-webkit-backdrop-filter:blur(8px) saturate(1.35) brightness(1.08);backdrop-filter:blur(8px) saturate(1.35) brightness(1.08);background:radial-gradient(circle,rgba(255,255,255,.14),rgba(255,255,255,.04) 62%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%)}
 .frost.on{opacity:1}
 @media(hover:none),(prefers-reduced-motion:reduce){.frost{display:none}}
+/* frosted dotted lens, cropped to each picture frame */
+.frost{display:none!important}
+.fz{position:absolute;overflow:hidden;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s}.fz.on{opacity:1}
+.fz i{position:absolute;left:0;top:0;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;-webkit-backdrop-filter:blur(9px) saturate(1.3) brightness(1.1);backdrop-filter:blur(9px) saturate(1.3) brightness(1.1);background:radial-gradient(circle,rgba(255,255,255,.13),rgba(255,255,255,.04) 65%,transparent 72%),radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.5px) 0 0/13px 13px;-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%);will-change:transform}
+@media(hover:none),(prefers-reduced-motion:reduce){.fz{display:none}}
 </style></head><body><div class="frost" id="frost"></div><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a><div class="nl"><a class="home on" href="/" aria-current="page">Home</a><a href="/bots">Bots</a></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><span id="ver" hidden></span><a class="navdl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
 <div class="wrap">
@@ -395,4 +400,15 @@ function loop(){x+=(tx-x)*.22;y+=(ty-y)*.22;f.style.transform='translate('+x.toF
 addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;tx=e.clientX;ty=e.clientY;chk();if(!raf)raf=requestAnimationFrame(loop)},{passive:true});
 document.addEventListener('pointerleave',function(){f.classList.remove('on')});addEventListener('scroll',function(){if(tx>-200)chk()},{passive:true});
 })();
-</script></body></html>
+</script>
+<script>
+(function(){if(!matchMedia('(hover:hover)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;var M=90,P=[];
+[].forEach.call(document.querySelectorAll('.card img,.shot'),function(img){var par=img.parentNode;if(getComputedStyle(par).position==='static')par.style.position='relative';var fz=document.createElement('div');fz.className='fz';fz.setAttribute('aria-hidden','true');var l=document.createElement('i');fz.appendChild(l);par.appendChild(fz);P.push({img:img,par:par,fz:fz,l:l,x:0,y:0,tx:0,ty:0,on:false})});
+function place(p){var r=p.img.getBoundingClientRect(),q=p.par.getBoundingClientRect();p.fz.style.left=(r.left-q.left)+'px';p.fz.style.top=(r.top-q.top)+'px';p.fz.style.width=r.width+'px';p.fz.style.height=r.height+'px';return r}
+var mx=-999,my=-999,raf=0;
+function step(){var busy=false;P.forEach(function(p){if(!p.on&&!p.fz.classList.contains('on'))return;var r=p.img.getBoundingClientRect();p.tx=mx-r.left;p.ty=my-r.top;p.x+=(p.tx-p.x)*.2;p.y+=(p.ty-p.y)*.2;p.l.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)';if(Math.abs(p.tx-p.x)>.3||Math.abs(p.ty-p.y)>.3)busy=true});raf=busy?requestAnimationFrame(step):0}
+function upd(){P.forEach(function(p){var r=place(p),near=mx>r.left-M&&mx<r.right+M&&my>r.top-M&&my<r.bottom+M&&r.bottom>0&&r.top<innerHeight;if(near&&!p.on){p.x=mx-r.left;p.y=my-r.top}p.on=near;p.fz.classList.toggle('on',near)});if(!raf)raf=requestAnimationFrame(step)}
+addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;upd()},{passive:true});
+addEventListener('scroll',function(){if(mx>-900)upd()},{passive:true});document.addEventListener('pointerleave',function(){mx=my=-999;upd()});
+})();
+</script><script src="cursor.js" defer></script></body></html>
