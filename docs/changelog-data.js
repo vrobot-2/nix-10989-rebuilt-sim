@@ -6,7 +6,7 @@
       { v: '1.0.1', t: 'Desktop updates itself through game updates', items: [
         'Fixed: the desktop app never used the published patch rules, so a game update could switch graphics off until the next release. It now picks them up by itself',
         'Rich Presence and the Spectate button are on by default while Discord is running; turn either off in the gear panel and it stays off',
-        'Refreshed for the latest game build (ccbb4c16)',
+        'Android: same fix, opens in landscape by default and can still rotate to vertical','Refreshed for the latest game build (ccbb4c16)',
         'New screenshots of the bots panel and a match with bots on the site and README'
       ] },
       { v: '1.0.0', t: 'FRS Mods 1.0: one release for every platform', items: [
