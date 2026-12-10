@@ -256,6 +256,8 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 .fz.on i{scale:1}
 .fz i::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(rgba(255,255,255,.7) 1px,transparent 1.6px) 0 0/12px 12px;-webkit-mask-image:radial-gradient(circle,#000 25%,transparent 72%);mask-image:radial-gradient(circle,#000 25%,transparent 72%);opacity:.55}
 .fz i::after{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid rgba(255,255,255,.1)}
+.fz{transition:opacity .5s ease}
+.fz i{transition:scale .6s cubic-bezier(.16,1,.3,1)}
 </style></head><body><div class="frost" id="frost"></div><div class="bg"><i></i><i></i><i></i></div><canvas id="topo"></canvas><div class="spot"></div><div class="ring"></div>
 <div id="prog"></div><nav><a class="mark" href="/" aria-label="FRS Mods home"><img src="m-logo.svg" alt=""></a><a class="t" href="/">FRS <span>Mods</span></a><div class="nl"><a class="home on" href="/" aria-current="page">Home</a><a href="/bots">Bots</a></div><div class="dl" id="dl"><b id="dln">0</b> downloads</div><span id="ver" hidden></span><a class="navdl" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span>Download</span></a></nav>
 <div class="wrap">
@@ -411,8 +413,8 @@ document.addEventListener('pointerleave',function(){f.classList.remove('on')});a
 [].forEach.call(document.querySelectorAll('.card img,.shot'),function(img){var par=img.parentNode;if(getComputedStyle(par).position==='static')par.style.position='relative';var fz=document.createElement('div');fz.className='fz';fz.setAttribute('aria-hidden','true');var l=document.createElement('i');fz.appendChild(l);par.appendChild(fz);P.push({img:img,par:par,fz:fz,l:l,x:0,y:0,tx:0,ty:0,on:false})});
 function place(p){var r=p.img.getBoundingClientRect(),q=p.par.getBoundingClientRect();p.fz.style.left=(r.left-q.left)+'px';p.fz.style.top=(r.top-q.top)+'px';p.fz.style.width=r.width+'px';p.fz.style.height=r.height+'px';return r}
 var mx=-999,my=-999,raf=0;
-function step(){var busy=false;P.forEach(function(p){if(!p.on&&!p.fz.classList.contains('on'))return;var r=p.img.getBoundingClientRect();p.tx=mx-r.left;p.ty=my-r.top;p.x+=(p.tx-p.x)*.2;p.y+=(p.ty-p.y)*.2;p.l.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)';if(Math.abs(p.tx-p.x)>.3||Math.abs(p.ty-p.y)>.3)busy=true});raf=busy?requestAnimationFrame(step):0}
-function upd(){var best=null,bd=1e9;P.forEach(function(p){var r=place(p);p.rect=r;if(r.bottom<0||r.top>innerHeight)return;var dx=Math.max(r.left-mx,0,mx-r.right),dy=Math.max(r.top-my,0,my-r.bottom),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=p}});if(best&&bd>60)best=null;P.forEach(function(p){var on=p===best;if(on&&!p.on){p.x=mx-p.rect.left;p.y=my-p.rect.top}p.on=on;p.fz.classList.toggle('on',on)});if(!raf)raf=requestAnimationFrame(step)}
+function step(){var busy=false;P.forEach(function(p){if(!p.on&&!p.fz.classList.contains('on'))return;var r=p.img.getBoundingClientRect();p.tx=mx-r.left;p.ty=my-r.top;p.x+=(p.tx-p.x)*.11;p.y+=(p.ty-p.y)*.11;p.l.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)';if(Math.abs(p.tx-p.x)>.3||Math.abs(p.ty-p.y)>.3)busy=true});raf=busy?requestAnimationFrame(step):0}
+function upd(){P.forEach(function(p){var r=place(p),near=r.bottom>0&&r.top<innerHeight&&mx>r.left-90&&mx<r.right+90&&my>r.top-90&&my<r.bottom+90;if(near&&!p.on){p.x=Math.max(0,Math.min(r.width,mx-r.left));p.y=Math.max(0,Math.min(r.height,my-r.top))}p.on=near;p.fz.classList.toggle('on',near)});if(!raf)raf=requestAnimationFrame(step)}
 addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;upd()},{passive:true});
 addEventListener('scroll',function(){if(mx>-900)upd()},{passive:true});document.addEventListener('pointerleave',function(){mx=my=-999;upd()});
 })();
