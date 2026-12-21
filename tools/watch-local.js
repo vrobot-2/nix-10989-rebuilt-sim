@@ -39,10 +39,10 @@ const today = new Date().toLocaleDateString('en-CA');   // local calendar day, y
   if (/did not open the game/.test(txt)) { log('the game would not load in the test browser; not a verdict on the mod, no issue opened'); return; }
   log('smoke test FAILED on ' + live + ' (exit ' + s.status + ')');
   const title = 'Game updated to build ' + live.slice(0, 8);
-  const have = spawnSync('gh', ['issue', 'list', '--state', 'all', '--search', '"' + title + '" in:title', '--json', 'number', '-q', '.[].number'], { cwd: ROOT, encoding: 'utf8', shell: true });
+  const have = spawnSync('gh', ['issue', 'list', '--state', 'all', '--search', '"' + title + '" in:title', '--json', 'number', '-q', '.[].number'], { cwd: ROOT, encoding: 'utf8' });
   if ((have.stdout || '').trim()) { log('an issue for ' + live.slice(0, 8) + ' already exists'); return; }
   const body = '**The smoke test failed on this build** (run on the maintainer\'s PC). Patches probably need updating: node tools/fetch-live.js, node tools/build-all.js, then node tools/smoke.js.\n\nLive build: `' + live + '`\n\n```\n' + tail + '\n```\n';
   const bf = path.join(CACHE, 'watch-issue-body.md'); fs.writeFileSync(bf, body);
-  const c = spawnSync('gh', ['issue', 'create', '--title', title, '--body-file', bf], { cwd: ROOT, encoding: 'utf8', shell: true });
+  const c = spawnSync('gh', ['issue', 'create', '--title', title, '--body-file', bf], { cwd: ROOT, encoding: 'utf8' });
   log('issue: ' + ((c.stdout || c.stderr || '').trim().split('\n').pop()));
 })().catch(e => { log('error: ' + e.message); process.exit(1); });
