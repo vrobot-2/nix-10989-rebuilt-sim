@@ -130,8 +130,11 @@ function nixRange(t) {
 
 // Team 10989's shot power stops growing at range.maxM: its brain is 2910's program, whose shot rpm is a table of distance to the hub. Past maxM the rpm stays at the maxM value, so far shots fall short.
 { const bc = chunkWith('setShotConditions(t,e){this.flywheel.desiredRpm=t,this.hood.desired=e}', 'superstructure'); let t = fs.readFileSync(path.join(SRCDIR, bc), 'utf8'); const R = spec.range || { maxM: 4 };
-  const a1 = 'this.hub=i.R[e]}', a2 = 'setShotConditions(t,e){this.flywheel.desiredRpm=t,'; if (t.split(a1).length !== 2 || t.split(a2).length !== 2) throw new Error('power cap: anchors not unique');
-  t = t.replace(a1, () => 'this.hub=i.R[e],this.nixCap=t.number===10989}').replace(a2, () => 'setShotConditions(t,e){if(this.nixCap){let c=u(' + R.maxM + ')*(1+i.b/100);t>c&&(t=c)}this.flywheel.desiredRpm=t,');
+  // the minifier renames the module variable and the shot-rpm function between builds, so find them by shape
+  const HUB = /this\.hub=(\w+)\.R\[e\]\}/g, RPM = /this\.setShotConditions\((\w+)\(\w+\)\*\(1\+(\w+)\.b\/100\),/, a2 = 'setShotConditions(t,e){this.flywheel.desiredRpm=t,';
+  const hubHits = t.match(HUB) || [], rm = RPM.exec(t); if (hubHits.length !== 1 || !rm || t.split(a2).length !== 2) throw new Error('power cap: anchors not unique (hub ' + hubHits.length + ', rpm ' + (rm ? 'ok' : 'missing') + ')');
+  const RF = rm[1], RM = rm[2];
+  t = t.replace(HUB, (m0, mod) => 'this.hub=' + mod + '.R[e],this.nixCap=t.number===10989}').replace(a2, () => 'setShotConditions(t,e){if(this.nixCap){let c=' + RF + '(' + R.maxM + ')*(1+' + RM + '.b/100);t>c&&(t=c)}this.flywheel.desiredRpm=t,');
   fs.writeFileSync(path.join(OUT, bc), t); console.log('patched: shot power cap at ' + R.maxM + ' m (' + bc + ')'); }
 // the player-input chunk: per-team 'shooting limits' (speed and turn percent while the shoot key is held). Team 10989 defaults to the code's kShootDriveScale.
 { const SL = /function (\w+)\(e\)\{return (\w+)\(\)\[String\(e\)\]\?\?(\w+)\}/, ibs = FILES.filter(f => SL.test(fs.readFileSync(path.join(SRCDIR, f), 'utf8'))); if (ibs.length !== 1) throw new Error('shooting limit chunk: expected 1, found ' + ibs.length); const ib = ibs[0];  const SM = SL.exec(fs.readFileSync(path.join(SRCDIR, ib), 'utf8')), FN = SM[1], GN = SM[2], DN = SM[3]; let t = fs.readFileSync(path.join(SRCDIR, ib), 'utf8'); const find = SM[0], n = t.split(find).length - 1; if (n !== 1) throw new Error('shoot-limit patch: expected 1 match, found ' + n);
