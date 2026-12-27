@@ -207,7 +207,7 @@ console.log('wrote', path.join(OUT, ROSTER), (s.length / 1e6).toFixed(2), 'MB');
 // the bump and (through the trench-clearance check) the robot's height are respected. Expose that function so the bot picker can use the
 // very same rules: globalThis.__nixFit = { clamp(alliance, spec, pose), box(spec, headingDeg) }.
 {
-  const SHAPE = /(\w+)\.s\(\["(\w+)",0,(\w+),"(\w+)",0,function\((\w+),(\w+),(\w+)\)\{return (\w+)\(\6,\7,\(0,(\w+)\.u\)\(\7,\5,\6\)\)\},"(\w+)",0,(\w+),"(\w+)",0,(\w+),"(\w+)",0,/;
+  const SHAPE = /(\w+)\.s\(\["(\w+)",0,(\w+),"(\w+)",0,function\((\w+),(\w+),(\w+)\)\{return (\w+)\(\6,\7,(\w+|\(0,\w+\.\w+\))\(\7,\5,\6\)\)\},"(\w+)",0,(\w+),"(\w+)",0,(\w+),"(\w+)",0,/;
   let fitChunk = null;
   for (const f of FILES) { const src = fs.readFileSync(path.join(SRCDIR, f), 'utf8'); if (SHAPE.test(src) && src.includes('trenchCut')) { fitChunk = f; break; } }
   if (!fitChunk) console.log('patched: skipping start-pose helpers (shape not found)');
