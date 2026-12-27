@@ -72,7 +72,8 @@
   'use strict';
   try {
     if (window.__nixBadge) return; window.__nixBadge = 1;
-    const start = Date.now(); let el = null, open = false;
+    const start = Date.now(); let el = null, open = false, liveBuild = '';
+    try { fetch('/version', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.build) liveBuild = String(j.build).slice(0, 8); }).catch(() => { }); } catch (e) { }
     const COL = { ok: ['#0f3d24', '#1f8f55', '#b8f5d2'], bad: ['#4a1414', '#c0392b', '#ffd0cb'], warn: ['#4a3a10', '#c99a1c', '#ffe9a8'], wait: ['#1d2430', '#4a5568', '#cbd5e1'] };
     const state = () => {
       const S = window.__nixMods || { chunks: {}, models: {}, errors: [] }, ch = Object.entries(S.chunks || {}), badC = ch.filter(e => !/^patched/.test(e[1])), md = Object.entries(S.models || {}), dl = md.filter(e => /^downloading/.test(e[1])), badM = md.filter(e => e[1] !== 'ok' && !/^downloading/.test(e[1])), errs = S.errors || [];   // a first-use model download is a wait, not an error
@@ -82,7 +83,11 @@
       errs.forEach(e => lines.push('ERROR ' + e));
       const opt = S.engineOptional || [], optOn = opt.some(n => S.chunks[n]);
       const miss = (S.expected || []).filter(n => !S.chunks[n] && !(optOn && opt.indexOf(n) >= 0)); if (miss.length && Date.now() - start > 12000) miss.forEach(n => { badC.push([n, 'not found: the game changed']); lines.push('ERROR ' + n + ' - not found: the game changed'); });
+      if (S.version && S.version !== '0') lines.push('FRS Mods ' + S.version);
       if (S.rules) lines.push('rules: ' + S.rules);
+      // are the rules made for the build the game is serving right now? (older rules usually still apply, so this is information, not an error)
+      const mine = String((window.__nixRulesPicked || {}).build || '').slice(0, 8);
+      if (mine && liveBuild) lines.push(liveBuild === mine ? 'rules match the current game build' : 'rules were made for an earlier game build (game is on ' + liveBuild + ')');
       let up = null; try { up = JSON.parse(document.documentElement.getAttribute('data-nix-update') || 'null'); } catch (e) { }
       if (up && up.tag) lines.push('UPDATE ' + up.tag + ' available: ' + up.url);
       // a chunk that only carries an optional feature (graphics, bots) failing does not take the robots down: say what is off
@@ -99,7 +104,7 @@
         return { k: 'bad', t: 'Mods error: ' + (changed ? 'the game was updated' : 'see details'), d: lines };
       }
       if (dl.length) return { k: 'wait', t: 'Downloading robot models...', d: lines };
-      if (ch.length) return { k: up && up.tag ? 'warn' : 'ok', t: up && up.tag ? 'Mods loaded, update ' + up.tag + ' available' : 'Mods loaded successfully', d: lines };
+      if (ch.length) return { k: up && up.tag ? 'warn' : 'ok', t: up && up.tag ? 'Mods loaded, update ' + up.tag + ' available' : 'Mods loaded successfully' + (S.version && S.version !== '0' ? ' · v' + S.version : ''), d: lines };
       if (Date.now() - start > 8000) return { k: 'warn', t: 'Mods not active', d: ['The extension is on but none of the game files were patched.', 'Try reloading the page, or check chrome://extensions.'] };
       return { k: 'wait', t: 'Loading mods...', d: ['Waiting for the game files.'] };
     };

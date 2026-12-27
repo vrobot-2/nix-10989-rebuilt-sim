@@ -9,7 +9,7 @@
   if (window.__nixLbUI) return; window.__nixLbUI = 1;
   var LB = typeof __nixLeaderboard !== 'undefined' && __nixLeaderboard && __nixLeaderboard.url && __nixLeaderboard.key ? __nixLeaderboard : null;
   if (!LB) return;
-  var BASE = String(LB.url).replace(/\/+$/, '') + '/rest/v1/';
+  var ROOT = String(LB.url).replace(/\/+$/, ''), BASE = ROOT + '/rest/v1/', FILES = ROOT + '/storage/v1/object/', MAXREPLAY = 1048576;
   var api = function (path, opt) {
     var h = { apikey: LB.key }; if (/^eyJ/.test(LB.key)) h.Authorization = 'Bearer ' + LB.key;   // a legacy anon key is a JWT; a publishable key goes in apikey only
     opt = opt || {}; opt.headers = Object.assign(h, opt.headers || {});
@@ -52,6 +52,7 @@
     '.lb-res{padding:10px 12px 4px}.lb-res .t{font:800 15px NixArchivo,sans-serif}.lb-res .s{margin-top:2px;font:600 13px ui-monospace,Consolas,monospace;color:#c9c9cf}.lb-res .s em{font-style:normal;color:#4ade80}.lb-res .s em.neg{color:#f87171}' +
     '.lb-row{display:flex;gap:8px;padding:8px 12px 12px}.lb-row input{flex:1;min-width:0;border:1px solid #28282c;background:#151517;color:#f2f2f0;padding:8px 10px;font:500 13px NixArchivo,sans-serif;outline:0}.lb-row input:focus{border-color:#facc15}' +
     '.lb-go{border:0;background:#facc15;color:#111;font:800 12px NixArchivo,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:0 12px;cursor:pointer}.lb-go:disabled{opacity:.5;cursor:default}.lb-go.sec{background:#1c1c1f;color:#f2f2f0;border:1px solid #28282c}' +
+    '.lb-rp{display:block;padding:0 12px 8px;font:500 11px/1.5 ui-monospace,Consolas,monospace;color:#8a8a90}.lb-rp input{display:block;margin-top:4px;max-width:100%;color:#c9c9cf}.lb-dl{margin-left:8px;border:1px solid #28282c;background:#151517;color:#facc15;font:700 10px sans-serif;padding:2px 6px;cursor:pointer}' +
     '.lb-st{padding:0 12px 10px;min-height:14px;font:500 12px ui-monospace,Consolas,monospace;color:#facc15}.lb-st.err{color:#f87171}' +
     '#nix-lb-panel{position:fixed;inset:0;z-index:2147483000;background:rgba(5,6,8,.72);display:none;align-items:center;justify-content:center;color:#f2f2f0;font:500 13px/1.4 NixArchivo,"Segoe UI",system-ui,sans-serif}#nix-lb-panel.open{display:flex}' +
     '.lb-card{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;background:#0c0c0d;border:1px solid #28282c}.lb-card h3{margin:0;flex:1;padding:14px 16px;font:800 17px/1.1 NixArchivo,sans-serif;letter-spacing:.03em;text-transform:uppercase}' +
@@ -72,6 +73,23 @@
   };
   var margin = function (v) { return (v > 0 ? '+' : '') + v; };
 
+  // ---- replays: the player attaches the file the game's own "Save replay" button made. It is gzipped and stored in the public "replays" bucket.
+  // Nothing checks that the file is the match the score came from: it is for watching and for spotting suspicious scores by hand.
+  var gz = function (blob, Stream) { return new Response(blob.stream().pipeThrough(new Stream('gzip'))).blob(); };
+  var sendReplay = function (file) {
+    if (!/\.frcreplay$/i.test(file.name)) return Promise.reject(new Error('choose a .frcreplay file (the game saves one with "Save replay")'));
+    return gz(file, CompressionStream).then(function (z) {
+      if (z.size > MAXREPLAY) throw new Error('that replay is too big to attach (over 1 MB compressed)');
+      var name = crypto.randomUUID() + '.frcreplay.gz', h = { apikey: LB.key, 'Content-Type': 'application/gzip' }; if (/^eyJ/.test(LB.key)) h.Authorization = 'Bearer ' + LB.key;
+      return fetch(FILES + 'replays/' + name, { method: 'POST', headers: h, body: z }).then(function (r) { if (!r.ok) throw new Error('the replay upload was refused (' + r.status + ')'); return name; });
+    });
+  };
+  var getReplay = function (name, as) {
+    return fetch(FILES + 'public/replays/' + encodeURIComponent(name)).then(function (r) { if (!r.ok) throw new Error('that replay is gone'); return r.blob(); })
+      .then(function (z) { return gz(z, DecompressionStream); })
+      .then(function (b) { var u = URL.createObjectURL(b), a = el('a'); a.href = u; a.download = as; document.documentElement.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); });
+  };
+
   // ---- the card after a match ----
   var card = null;
   var hideCard = function () { if (card) { card.remove(); card = null; } };
@@ -86,6 +104,7 @@
     name.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') go.click(); }, true); name.addEventListener('keyup', function (e) { e.stopPropagation(); }, true);
     var go = el('button', 'lb-go', R.sent ? 'Sent' : 'Submit'), view = el('button', 'lb-go sec', 'Board'); go.disabled = R.sent || !!R.why; if (R.why) go.textContent = 'Not counted';
     row.appendChild(name); row.appendChild(go); row.appendChild(view); card.appendChild(row);
+    var rp = el('label', 'lb-rp'), file = el('input'); file.type = 'file'; file.accept = '.frcreplay'; rp.appendChild(el('span', null, 'Replay (optional): save it with the game\'s "Save replay", then attach it. Anyone can download it.')); rp.appendChild(file); if (!R.why && !R.sent) card.appendChild(rp);
     var st = el('div', 'lb-st'); card.appendChild(st); if (R.why) st.textContent = 'Not counted: ' + R.why + ' runs stay off the board, the same as the game\'s own leaderboard.';
     view.onclick = function () { openBoard(R.team); };
     go.onclick = function () {
@@ -94,7 +113,7 @@
       if (!n) { st.className = 'lb-st err'; st.textContent = 'Type a name first.'; name.focus(); return; }
       setName(n); go.disabled = true; st.className = 'lb-st'; st.textContent = 'Sending…';
       var row = { player: n, team: R.team, robot: (R.robot || '').slice(0, 40), score: R.score, opponent: R.opponent, alliance: R.alliance, mode: R.mode, mod_version: String(LB.version || '').slice(0, 20), details: R.details };
-      stamp(row).then(function (h) { row.stamp = h; return api('scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); })
+      (file.files[0] ? sendReplay(file.files[0]).then(function (name) { row.replay = name; }) : Promise.resolve()).then(function () { return stamp(row); }).then(function (h) { row.stamp = h; return api('scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }); })
         .then(function () { R.sent = true; go.textContent = 'Sent'; st.textContent = 'On the board. Can anyone beat ' + margin(m) + '?'; })
         .catch(function (e) { go.disabled = false; st.className = 'lb-st err'; st.textContent = 'Not sent: ' + e.message; });
     };
@@ -119,7 +138,7 @@
     var me = getName().toLowerCase();
     var load = function () {
       list.textContent = ''; list.appendChild(el('div', 'lb-empty', 'Loading…'));
-      var q = 'best_scores?select=player,team,robot,score,opponent,margin,mode,created_at&order=margin.desc,created_at.asc&limit=100' + (filt.team ? '&team=eq.' + encodeURIComponent(filt.team) : '') + (filt.mode ? '&mode=eq.' + filt.mode : '');
+      var q = 'best_scores?select=player,team,robot,score,opponent,margin,mode,created_at,replay&order=margin.desc,created_at.asc&limit=100' + (filt.team ? '&team=eq.' + encodeURIComponent(filt.team) : '') + (filt.mode ? '&mode=eq.' + filt.mode : '');
       Promise.all([api(q), ts.options.length > 1 ? Promise.resolve(null) : api('best_scores?select=team,robot&order=team.asc&limit=1000')]).then(function (a) {
         var rows = a[0] || [];
         if (a[1]) { var seen = {}; a[1].forEach(function (r) { if (seen[r.team]) return; seen[r.team] = 1; var o = el('option', null, r.team + (r.robot ? ' ' + r.robot : '')); o.value = r.team; if (String(r.team) === filt.team) o.selected = true; ts.appendChild(o); });
@@ -129,7 +148,9 @@
         var h = el('div', 'lb-e h'); ['#', 'Player', 'Robot', 'Score', '+/-'].forEach(function (t, i) { var d = el('div', i === 2 ? 'b' : (i === 3 ? 'sc' : (i === 4 ? 'm' : '')), t); h.appendChild(d); }); list.appendChild(h);
         rows.forEach(function (r, i) {
           var e = el('div', 'lb-e' + (me && String(r.player).toLowerCase() === me ? ' me' : '')); e.title = new Date(r.created_at).toLocaleString() + (r.mode === 'bots' ? ' · with bots' : ' · solo');
-          e.appendChild(el('div', 'r', String(i + 1))); e.appendChild(el('div', 'p', r.player));
+          e.appendChild(el('div', 'r', String(i + 1))); var who = el('div', 'p', r.player);
+          if (r.replay) { var dl = el('button', 'lb-dl', '▶'); dl.title = 'Download this run\'s replay (open it with the game\'s "Open replay file")'; dl.setAttribute('aria-label', 'Download replay of ' + r.player); dl.onclick = function () { dl.disabled = true; getReplay(r.replay, r.team + '-' + r.score + '.frcreplay').then(function () { dl.disabled = false; }, function (x) { dl.disabled = false; dl.textContent = '✕'; dl.title = x.message; }); }; who.appendChild(dl); }
+          e.appendChild(who);
           var b = el('div', 'b'); b.appendChild(document.createTextNode(r.team + ' ')); b.appendChild(el('i', null, r.robot || robotLabel(r.team))); e.appendChild(b);
           e.appendChild(el('div', 'sc', r.score + '–' + r.opponent)); e.appendChild(el('div', 'm' + (r.margin < 0 ? ' neg' : ''), margin(r.margin)));
           list.appendChild(e);

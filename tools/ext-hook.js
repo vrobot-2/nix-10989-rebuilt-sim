@@ -8,7 +8,7 @@
   var AP = G.__nixAutoPatch || (typeof __nixAutoPatch !== 'undefined' ? __nixAutoPatch : null);
   var S = G.__nixMods = G.__nixMods || { chunks: {}, models: {}, errors: [] };
   var bundled = G.__nixRules || (typeof __nixBundled !== 'undefined' ? __nixBundled : null);
-  var VER = (bundled && bundled.ext) || '0';
+  var VER = (bundled && bundled.ext) || '0'; S.version = VER;
   var cmp = function (a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
   var off = false; try { off = typeof localStorage !== 'undefined' && localStorage.getItem('nixModsOff') === '1'; } catch (e) { }
   if (G.__nixRulesOff) off = true;
