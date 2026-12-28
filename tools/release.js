@@ -110,7 +110,7 @@ function edit(file, from, to) {
     if (p.projectId !== SITE_PROJECT) die('vercel linked the wrong project (' + p.projectName + '); nothing deployed');
     for (const f of ['.env.local', '.gitignore']) fs.rmSync(path.join(site, f), { force: true });
     run('vercel', ['deploy', '--prod', '--yes'], { cwd: site });
-    fs.rmSync(site, { recursive: true, force: true });
+    process.chdir(ROOT); try { fs.rmSync(site, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); } catch (e) { console.log('left the temporary folder behind: ' + site); }   // Windows can hold it a moment
     console.log('site deployed');
   }
   console.log('\nreleased v' + V + '. Linux and macOS files arrive when CI finishes: gh run list --workflow desktop-unix.yml');
