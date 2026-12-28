@@ -1,8 +1,12 @@
 // Shared changelog entries for the mod menu (popup.html) and the in-game FRSim changelog dialog (ext-changelog-ui.js).
 (function (root) {
   var C = {
-    version: '1.5.2',
+    version: '1.6.0',
     entries: [
+      { v: '1.6.0', t: 'Replays on the leaderboard', items: [
+        'Attach your run’s replay to a mod leaderboard score (save it with the game’s "Save replay"); the board has a button to download it',
+        'The status pill shows the mod version, and its details say whether the patch rules match the current game build'
+      ] },
       { v: '1.5.2', t: 'Patched for the latest game build again', items: [
         'Patched for the newest game build, including team 10989\'s shot power limit and the bots\' starting-spot rules',
         'Bots keep snapping to the game\'s own legal starting spots on this build (checked against the live game)'
