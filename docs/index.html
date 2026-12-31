@@ -380,8 +380,8 @@ var io=window.IntersectionObserver?new IntersectionObserver(function(es){es.forE
 (function(){var p=document.getElementById('prog'),h=document.querySelector('.shot.hero'),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches,tk=0;
 function up(){tk=0;var m=document.documentElement.scrollHeight-innerHeight;p.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';if(h&&!rm&&scrollY<innerHeight*1.4)h.style.transform='translateY('+(scrollY*-.05).toFixed(1)+'px)'}
 addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(up)},{passive:true});up();
-function run(el){if(rm||el._busy||!el._vis)return;var fin=el.textContent;if(!/\d/.test(fin)||el._done===fin)return;el._done=fin;el._busy=true;var nums=fin.match(/\d+/g).map(Number),t0=performance.now();
-(function s(t){var k=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-k,4),i=0;el.textContent=k<1?fin.replace(/\d+/g,function(m){var v=Math.round(nums[i++]*e);return /,/.test(fin)?v.toLocaleString():v}):fin;if(k<1)requestAnimationFrame(s);else el._busy=false})(t0)}
+function run(el){if(rm||el._busy||!el._vis)return;var fin=el.textContent;if(!/[1-9]/.test(fin)||el._done===fin)return;var wrote=fin;el._done=fin;el._busy=true;var nums=fin.match(/\d+/g).map(Number),t0=performance.now();
+(function s(t){if(el.textContent!==wrote){el._busy=false;run(el);return}   /* a newer number arrived mid-count: start again with it instead of overwriting it */var k=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-k,4),i=0;el.textContent=k<1?fin.replace(/\d+/g,function(m){var v=Math.round(nums[i++]*e);return /,/.test(fin)?v.toLocaleString():v}):fin;wrote=el.textContent;if(k<1)requestAnimationFrame(s);else el._busy=false})(t0)}
 [].forEach.call(document.querySelectorAll('.stat b,#dln'),function(el){new MutationObserver(function(){run(el)}).observe(el,{childList:true});
 var host=el.closest('.stat')||el;function chk(){if(host.classList.contains('in')||!host.classList.contains('rv')){el._vis=true;run(el)}}new MutationObserver(chk).observe(host,{attributes:true,attributeFilter:['class']});chk()})})();
 </script>
